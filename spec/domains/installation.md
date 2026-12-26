@@ -20,7 +20,7 @@
 | Loading | 読み込みの途中 | 初期構成の読み込みを終えていない状態 |
 | Update required | 更新が必要 | 保存済みのデータの版が、実行中の CMS が扱うデータの版と違い、保存済みのデータの更新を始めていない状態 |
 | Updating | 更新の途中 | 保存済みのデータの更新を始めて完了していない状態。この状態の設置を「更新中の設置」と呼ぶ |
-| Update in progress | 更新の進行 | `Installation` の `update` の `updating`（「Installation」） |
+| Update progress | 更新の進行 | `Installation` の `update`（`idle` / `updating`。「Installation」） |
 | Operating | 稼働中 | 取得、フォーム受付、通知、管理画面の利用を行う状態 |
 | Restoring | 復旧の進行中 | 設置の状態の `restoring`（「設置の状態」の `of`） |
 | Restore failed | 復旧の失敗 | 設置の状態の `restore_failed`（「設置の状態」の `of`） |
@@ -310,6 +310,7 @@ const Installation: {
   completeInitialConfiguration(installation: LoadingInstallation, now: Date): SettledInstallation;
   beginUpdate(installation: SettledInstallation, to: DataVersion, now: Date): UpdatingInstallation;
   completeUpdate(installation: UpdatingInstallation, now: Date): SettledInstallation;
+  confirmUnchanged<T extends Installation>(premise: T, current: Installation | null): T;
 };
 ```
 
@@ -320,6 +321,7 @@ const Installation: {
 | `completeInitialConfiguration` | `initialConfiguration` を `settled` にする |
 | `beginUpdate` | `update` を、更新先の版が `to` の `updating` にする。`dataVersion` は変えない。`to` は、`UpdateReadiness.assess` が返した計画の `to`（`dataVersion` と違う版） |
 | `completeUpdate` | `dataVersion` を `update.to` に、`update` を `idle` にする |
+| `confirmUnchanged` | `Installation` を保存する UnitOfWork の中で読んだ `current` を、その実行が前提にした `premise`（設置の状態の確認で読んだもの。同じ実行が先に保存した場合は、保存した結果）と比べる。`version` が同じなら、`current` を `premise` と同じ変種として返す。`current` が `null` の場合と、`version` が違う場合は、`ConflictError`（理由 `STALE_VERSION`）を投げる。ただし、`premise` が `SettledInstallation`（設置の更新の開始の前提）で、`current` が更新中なら、理由は `UPDATE_IN_PROGRESS` |
 
 #### 起動と初期構成
 
@@ -666,7 +668,6 @@ type InstallationErrorCode =
   | "UpdateNotReady"
   | "UpdateNotSupported"
   // ConflictError の理由
-  | "INSTALLATION_EXISTS"
   | "BACKUP_IN_PROGRESS"
   | "UPDATE_IN_PROGRESS"
   // SystemError の理由
@@ -684,9 +685,8 @@ type InstallationErrorCode =
 | `ResumeCleanupIncomplete` | `BusinessRuleError` | 済ませる処理が残る設置の、利用の再開。処理の種類ごとの残っている件数（`ResumeCleanup`）を添える |
 | `UpdateNotReady` | `BusinessRuleError` | 更新先の版が必要とする資源が不足する設置の更新。不足する資源を添える |
 | `UpdateNotSupported` | `BusinessRuleError` | 実行中の CMS が、保存済みのデータの版からの更新を持たない設置の更新。保存済みの版と実行中の版を添える |
-| `INSTALLATION_EXISTS` | `ConflictError` | 並行した起動で、`Installation` が既にある |
 | `BACKUP_IN_PROGRESS` | `ConflictError` | 写しの取得と重なった `BackupStore.restore` の拒否。当たる重なりは「取得・置き換え・更新の排他」が定める |
-| `UPDATE_IN_PROGRESS` | `ConflictError` | 進行中の更新と重なった操作の拒否。当たるのは、「InstallationRepository」の更新の開始、`InstallationEnvironment.updateData` が `in_progress` を返した更新、「取得・置き換え・更新の排他」の `capture` |
+| `UPDATE_IN_PROGRESS` | `ConflictError` | 進行中の更新と重なった操作の拒否。当たるのは、`Installation.confirmUnchanged`（設置の更新の開始）、`InstallationEnvironment.updateData` が `in_progress` を返した更新、「取得・置き換え・更新の排他」の `capture` |
 | `RESTORE_FAILED` | `SystemError` | `BackupStore.restore` の、ほかの失敗の理由（「BackupStore」の「失敗」） |
 | `RESTORE_TIMED_OUT` | `SystemError` | 置き換えを打ち切った復旧（「BackupStore」の「打ち切り」） |
 | `UPDATE_FAILED` | `SystemError` | データの更新の失敗。保存済みの版は進まず、設置は更新中のまま残る |
@@ -1044,7 +1044,7 @@ const StatusAssessment: {
 
 | 示すこと | 内容 | 設計が定める部分 |
 | --- | --- | --- |
-| 対応する実行環境 | 設置を動かせる実行環境と、設置の設定に宣言する項目（`InstallationSetting`） | 対応する実行環境は、文書が示す。設定の確かめ方は `InstallationEnvironment.inspectSettings` と `probe`、示し方は `BootReadiness` と `StatusAssessment.setupCheck` |
+| 対応する実行環境 | 設置を動かせる実行環境と、設置の設定に宣言する項目（`InstallationSetting`） | 対応する実行環境は、文書が示し、CMS は判定しない。設定の確かめ方は `InstallationEnvironment.inspectSettings` と `probe`、示し方は `BootReadiness` と `StatusAssessment.setupCheck` |
 | 必要な資源 | データの保存容量、メディアの保管先の容量、通知用の空き | 資源の種類は `ResourceKind`。不足の判定は `StatusAssessment.assessResource`。不足する設置は、`BootReadiness` が起動させず、動作確認と状態確認が不足を示す |
 | 利用上限 | 資源ごとの上限と、復旧できるバックアップの大きさの上限 | 資源の上限は `ResourceReading.limit`、復旧できる大きさの上限は `InstallationEnvironment.restorableSizeLimit`。状態確認が、上限に対する現在の利用量を示す。値は、文書が示す |
 | バックアップ間隔 | バックアップを取得する間隔の上限と、バックアップの保持期間 | `BackupPolicy`。取得の起こし方は [index.md](index.md) の「定期ジョブ」。間隔を過ぎた設置は、状態確認が `overdue` と `take_backup` で示す |
@@ -1086,26 +1086,21 @@ const StatusAssessment: {
 目的: 設置に一つの `Installation` を保存し、取り出す。`InstallationContext` と `PartitionReader.installation()` が `installationRepository` として公開する。
 
 ```ts
-interface InstallationRepository {
-  find(): Promise<Versioned<Installation> | null>;
-  insert(installation: Installation): Promise<void>;
-  save(installation: Installation, expectedVersion: ExpectedVersion<Installation>): Promise<void>;
-}
+interface InstallationRepository extends SingletonRepository<Installation> {}
 ```
 
-メソッドの分類: `find` は読み取り。`insert` と `save` は書き込み。
+[common.md](common.md) の「SingletonRepository」を継ぐ。結び付く区画は設置の区画。下の表は、それに加える契約だけを書く。
 
 | メソッド | 契約 |
 | --- | --- |
-| `find` | 設置の `Installation` を返す。無ければ `null`。`ExpectedVersion` を返す。`initialConfiguration` は、保存した変種と、`loading` の照合値を、`update` は、保存した変種と、`updating` の更新先の版を、そのまま返す |
-| `insert` | 設置に一つであることをポートが担保する。既にあれば `ConflictError`（理由 `INSTALLATION_EXISTS`）。並行した `insert` は一方だけが成功し、失敗した側の UnitOfWork の書き込みはすべて反映されない |
-| `save` | 楽観ロックで保存する。`expectedVersion` が保存済みの `version` と違う場合と、`Installation` が無い場合は `ConflictError`（理由 `STALE_VERSION`）。初期構成の読み込みの完了と、設置の更新の開始と完了が使う |
+| `find` | `initialConfiguration` は、保存した変種と、`loading` の照合値を、`update` は、保存した変種と、`updating` の更新先の版を、そのまま返す |
+| `save` | 初期構成の読み込みの完了と、設置の更新の開始と完了が使う |
 
 - 書き込み（`insert`、`save`）は、設置の区画の UnitOfWork（`{ kind: "installation" }`）の中で呼び、その UnitOfWork のほかの書き込みと、全部成功か全部反映されないかを共にする。`find` は、`PartitionReader.installation()` のリポジトリでも呼べる
 - `Installation` は、設置全体の利用終了まで残る
 - 成功した `BackupStore.restore` の後の `find` は、バックアップの中の `Installation` を、取得の時点の値のまま返す。`version` も、取得の時点の値に戻る。空の保存先（`Installation` が無い設置）への復旧の後も同じ
 - `Installation` を保存する UnitOfWork の読み方は、`spec/usecases/installation.md` の「区画と UnitOfWork」が定める
-- 保存する UnitOfWork の中で読んだ `Installation` の `version` が、その実行が前提にした `Installation`（設置の状態の確認で読んだもの。同じ実行が先に保存した場合は、保存した結果）の `version` と違う場合と、`Installation` が無い場合は、何も書かずに `ConflictError`（理由 `STALE_VERSION`）。並行した実行が先に確定した場合が当たる。設置の更新の開始で、中で読んだ `Installation` が更新中（並行した実行が開始を先に確定した）なら、理由は `UPDATE_IN_PROGRESS`。`version` が同じ `Installation` は、前提にしたものと同じ変種なので、振る舞いに渡せる
+- 保存する UnitOfWork の中で読んだ `Installation` と、その実行が前提にした `Installation` との比べ方は、`Installation.confirmUnchanged` が定める
 - `Installation` が無いことは、`find` が `null` を返すことで判定する。ほかの集約の有無を調べない
 
 ### BackupStore
@@ -1164,7 +1159,7 @@ interface BackupStore {
 - 名簿のワークスペースの区画の全体。`WorkspaceRepositories` のリポジトリが保存する、すべての集約と記録（スキーマの反映の準備領域を含む）と、区画が記録したドメインイベント。ドメインイベントは、配送の状態（未配送、再配送を待つもの、隔離されたもの）によらず含む。復旧の後のイベントは、取得の時点の配送の状態を持つ
 - Media の範囲（バックアップが持つ実体と、写しに含めない区画の記録）は、[media.md](media.md) の「復旧の置き換え」が定める
 - 秘密情報は、保護した形（`ProtectedSecret`）のまま含む。別に管理する秘密情報（`SecretCipher` の鍵）は含まない
-- 区画に結び付かないポートが保つ記録（利用量の制限の記録、コンテンツの編集中の記録）は含まない。`capture` は、これらの記録を写さない。`restore` は、これらの記録を読まず、変えない。復旧の後も、復旧の前と同じ内容を読める
+- 区画に結び付かないポート（[index.md](index.md) の「集約とポートの置き場所」）が保つ記録は含まない。`capture` は、これらの記録を写さない。`restore` は、これらの記録を読まず、変えない。復旧の後も、復旧の前と同じ内容を読める
 - バックアップの記録（`BackupRecord`）と復旧の記録（`Recovery`）は含まない。設置のデータの外にあるので、`restore` は変えず、復旧の後も、復旧の前と同じ内容を読める
 
 バックアップの取得。
@@ -1201,8 +1196,10 @@ interface BackupStore {
 - メディアの実体: バックアップに無い実体を取り除くことは、`restore` の成功に含む。取り除きを終えていない呼び出しは、成功を返さない。取り除きと、バックアップの実体の保管は、Media の「復旧の置き換え」（[media.md](media.md)）の手順と前提で行う。Installation は、実体の位置の規則を持たない
 - 一意性・整合性: 復旧後の各区画の中の整合は、ポートが担保する。復旧後の読み取りは、区画ごとに、その区画の写しの時点で確定していた書き込みだけを反映する。区画の間の整合は、ポートが担保しない
 - 置き換えと書き込み: 置き換えの完了より前に確定した書き込みは、置き換えで無くなる。成功した `restore` の後の設置のデータは、バックアップの内容だけを持つ。置き換えと重なった UnitOfWork と `updateData` の結果は「取得・置き換え・更新の排他」が定める
+- 置き換えの回: 成功した `restore` は、置き換えの完了と同時に、`RecoveryJournal` の置き換えの回（`restoreCount`）を 1 進める。完了の後の `restoreCount` と、完了の後に確定を確かめる UnitOfWork は、進んだ回を見る。失敗した呼び出し、打ち切った呼び出し、置き換えを始めなかった呼び出しは、回を進めない
 - 復旧の前から続く手順（運用コマンド）: 復旧は、ほかの運用コマンドの実行が終わっている設置で行う（HOST-08）。運営者が、自分の運用手順で確かめる。CMS は、確かめる出力を持たない。運用コマンドの段の間に復旧が完了することは、この前提の外にある
-- 復旧の前から続く手順（利用者の要求とワーカー）: [index.md](index.md) の「区画をまたぐ手順」の表の、参加、メンバーの利用の解除、所属の索引の修復、利用終了の完了、スクリプトの認証の受け取りが当たる。設置の停止の後は、新しく始まらない。停止の前に始まった手順の後の段が、置き換えの完了の後に確定した場合、その書き込みは復旧の後のデータに加わる。生じ得る食い違いと直す主体は、[index.md](index.md) の「手順ごとの規則」の、バックアップと復旧が定める。利用の再開が残件数を読んだ後に確定した所属の索引の食い違いは、残件数に現れず、再開の後に、定期ジョブ「所属の索引の修復」が直す。スクリプトの認証の受け取りの後の段の扱いは、Token の `redeemDeviceAuthorization` が定める
+- 復旧の前から続く手順（利用者の要求とワーカー）: [index.md](index.md) の「区画をまたぐ手順」の表の、参加、メンバーの利用の解除、所属の索引の修復、利用終了の完了、スクリプトの認証の受け取りが当たる。設置の停止の後は、新しく始まらない。停止の前に始まった参加、メンバーの利用の解除、所属の索引の修復、スクリプトの認証の受け取りの後の段が、置き換えの完了の後に確定した場合、その書き込みは復旧の後のデータに加わる。生じ得る食い違いと直す主体は、[index.md](index.md) の「手順ごとの規則」の、バックアップと復旧が定める。利用の再開が残件数を読んだ後に確定した所属の索引の食い違いは、残件数に現れず、再開の後に、定期ジョブ「所属の索引の修復」が直す。スクリプトの認証の受け取りの後の段の扱いは、Token の `redeemDeviceAuthorization` が定める
+- 復旧の前から続く利用終了の完了: 置き換えの完了より前に始まった利用終了の完了の手順は、置き換えの完了の後の段を確定しない（`ConflictError`、理由 `RESTORE_IN_PROGRESS`）。手順は、その始まりに `RecoveryJournal.restoreCount` で置き換えの回を読み、段の UnitOfWork の `WriteScope` の `restoreCount`（[common.md](common.md) の「WriteScope」）に渡す。UnitOfWork の外の段（メディアの実体の消去）は、始める前に置き換えの回を読み直し、始まりに読んだ回と違えば、行わずに同じ `ConflictError` で終える。復旧の後の終了中の項目は、利用の再開の後に、定期ジョブ「利用終了の完了」が開始から進める（[index.md](index.md) の「バックアップと復旧」）
 - 可視性: 成功した `restore` の後、すべての読み取りは復旧後の内容を返す
 - 復旧の前提: 復旧できる条件は、`BackupRecord.restorability` が判定する。`restore` は、呼び出し側が条件を確かめた後に呼ぶ
 - 打ち切り: 置き換えが進む時間は、`Recovery.restoreTimeoutMs` を超えない。その時間の内に置き換えを終えられない呼び出しは、打ち切って、`SystemError`（理由 `RESTORE_TIMED_OUT`）で失敗し、置き換えは進行中で残らない。設置のデータは、途中まで置き換わっていることがある
@@ -1219,7 +1216,7 @@ interface BackupStore {
 | 置き換えが進む間の `capture` | 写しを取らず、取得中のまま残っているほかの写しも消さずに、`ConflictError`（理由 `RESTORE_IN_PROGRESS`） |
 | 置き換えの完了より前に始まり、完了の時点で確定していない UnitOfWork | 確定しない。`run` は `ConflictError`（理由 `RESTORE_IN_PROGRESS`）を投げ、書き込みは一つも反映されない |
 | 置き換えの完了より前に始まった `updateData` | 完了の後にデータを変えず、`ok: false`（`failed`） |
-| 置き換えの完了の後に始まった `restore`、`capture`、UnitOfWork、`updateData` | 妨げない |
+| 置き換えの完了の後に始まった `restore`、`capture`、UnitOfWork、`updateData` | 妨げない。ただし、置き換えの回の条件（`WriteScope` の `restoreCount`）を持つ UnitOfWork の結果は [common.md](common.md) の「WriteScope」が定める |
 | `capture` の呼び出しが進む間の `restore` | `ConflictError`（理由 `BACKUP_IN_PROGRESS`） |
 | `capture` の呼び出しが進む間の `updateData` | データを変えずに `ok: false`（`failed`） |
 | `capture` の呼び出しが進む間の UnitOfWork | 妨げない。確定する |
@@ -1240,6 +1237,7 @@ interface RecoveryJournal {
   find(): Promise<Versioned<Recovery> | null>;
   save(recovery: Recovery, expectedVersion: ExpectedVersion<Recovery> | null): Promise<void>;
   clear(expectedVersion: ExpectedVersion<Recovery>): Promise<void>;
+  restoreCount(): Promise<RestoreCount>;
 }
 ```
 
@@ -1248,12 +1246,13 @@ interface RecoveryJournal {
 | `find` | 設置の復旧の記録を、`ExpectedVersion` とともに返す。無ければ `null`。`phase` の変種と、その変種のフィールド（`restoring` の `leaseUntil` を含む）を、保存したまま返す |
 | `save` | 復旧の記録を保存する。設置に一つであることをポートが担保する。`expectedVersion` が `null` の保存は、記録が無い場合にだけ成功する。`null` でない保存は、保存済みの `version` と一致する場合にだけ成功する。どちらも、一致しなければ `ConflictError`（理由 `STALE_VERSION`） |
 | `clear` | 復旧の記録を消す。`expectedVersion` が保存済みの `version` と違う場合と、記録が無い場合は `ConflictError`（理由 `STALE_VERSION`） |
+| `restoreCount` | 設置の置き換えの回（完了した置き換えの回数。`RestoreCount` は [common.md](common.md) の「WriteScope」）を返す。置き換えを一度も完了していない設置では 0。成功した `BackupStore.restore` が、置き換えの完了と同時に 1 進める。`save` と `clear` は変えない |
 
 - 一意性・整合性: 記録が設置に一つであることを、ポートが担保する。`backupId` のバックアップの存在を、ポートは確かめない。呼び出し側が、保存の前に `BackupStore.findById` で読む
 - 占有の期限を、ポートは判定しない。保存した `leaseUntil` を返すだけで、期限の内かどうかは `Recovery.isOccupied` が決める
 - 並行性: 並行した復旧の開始と利用の再開は、同じ `expectedVersion` で保存または消去する側の一方だけが成功する
 - 可視性: 保存と消去は、完了の直後の `find` に現れる
-- 記録は、`BackupStore.restore` が置き換えない場所に保つ。`restore` の前後で、同じ内容と同じ `expectedVersion` を返す
+- 記録は、`BackupStore.restore` が置き換えない場所に保つ。`restore` の前後で、同じ内容と同じ `expectedVersion` を返す。置き換えの回も同じ場所に保ち、`clear` の後も残る
 - バックアップの保管先へ接続できない間も、読み書きできる。バックアップの保管先の理由（`BACKUP_CAPACITY_EXCEEDED`、`BACKUP_DESTINATION_UNREACHABLE`）を返さない。保管先へ接続できない状態は、試験用の相手で再現できないので、アダプターごとの検証の対象で、ポート適合テストの対象にしない
 - 記録を消す手段は、`clear` と、ホスティング運営者が終了手順で行う、記録の保存先の消去
 - エラーケース: 記録の保存先の障害は `SystemError`

@@ -284,6 +284,7 @@ const Invitation: {
   revoke(invitation: Invitation, now: Date): RevokedInvitation;
   standing(invitation: Invitation, now: Date): InvitationStanding;
   lapsedAt(invitation: Invitation): Date;
+  isAddressable(invitation: Invitation, now: Date): boolean;
   isManagedByMembers(invitation: Invitation): boolean;
 };
 ```
@@ -295,6 +296,7 @@ const Invitation: {
 | `revoke` | `pending` の招待を、期限によらず `revoked` にする。`revoked` の招待は、渡された招待をそのまま返し、`version` を進めない（変更の無い変更）。`accepted` の招待は `BusinessRuleError`（`InvitationAccepted`） |
 | `standing` | `pending` で期限内なら `usable`、期限切れなら `expired`（期限の境界は [common.md](common.md) の「期限つきの一度きりの値」）。それ以外は `status` を返す |
 | `lapsedAt` | 保持期間の起点。値は [common.md](common.md) の「期限つきの一度きりの値」に従う |
+| `isAddressable` | 招待の値で引いた操作の対象にできる招待なら真。`OneTimeValueRetention.isForgotten(Invitation.lapsedAt(invitation), now)` が偽の招待。状態によらない |
 | `isManagedByMembers` | `grant` が `member` なら真、`initial_owner` なら偽 |
 
 招待を受諾できるかどうかは `InvitationProcess.availability` が、取り消せる状態は `revoke` が判定する。`standing` は、招待の値の状態（期限内の `pending` か、期限切れか、使用済みか、失効済みか）だけを表し、受諾する人とワークスペースの状態を見ない。ユースケースは状態を判定しない。
@@ -928,7 +930,7 @@ const InvitationProcess: {
 | メソッド | 処理 |
 | --- | --- |
 | `inviteMember` | `alreadyMember`（宛先のアカウントが既にこのワークスペースのメンバーである）が真なら `BusinessRuleError`（`AlreadyMember`）。`grant` が `member` の招待を `Invitation.issue` で作る。`pending`（同じ宛先の、`grant` が `member` の `pending` の招待）が無ければ `issued`。あれば、期限によらず `Invitation.revoke` で失効させ、`superseded` で返す。新しい招待が前の招待を置き換える。`replaced` は、失効させた招待が、失効の時点で期限内（`Invitation.standing` が `usable`）だったとき真 |
-| `issueInitialOwner` | `active` のワークスペースだけを受け取る。対象は、所有者がいない（`vacant`）ワークスペース（`AccessPolicy.isVacant` が真）。所有者がいるワークスペースなら `BusinessRuleError`（`InitialOwnerAlreadyJoined`）。`grant` が `initial_owner` の招待を作る。`pending`（このワークスペースの `pending` の初期所有者の招待）の扱いと、結果の `issued` / `superseded`、`replaced` は、`inviteMember` と同じ。宛先は、前の招待と違ってよく、既にメンバーである人でも、メンバーでない人でも、`pending` のメンバーの招待の宛先でもよい |
+| `issueInitialOwner` | `active` のワークスペースだけを受け取る。対象は、所有者がいない（`vacant`）ワークスペース（`AccessPolicy.isVacant` が真）。所有者がいるワークスペースなら `BusinessRuleError`（`InitialOwnerAlreadyJoined`）。`grant` が `initial_owner` の招待を作る。`pending`（このワークスペースの `pending` の初期所有者の招待）の扱いと、結果の `issued` / `superseded`、`replaced` は、`inviteMember` と同じ。宛先は、前の招待と違ってよく、既にメンバーである人でも、メンバーでない人でもよい。メンバーの招待との関係は、「Invitation」の不変条件に従う |
 | `availability` | 招待を受諾できるかどうかを、下の表で決める。受諾できるかどうかの規則は、この表だけが持つ。`inspect` と `accept` は、この結果を写す |
 | `inspect` | `availability` の結果を、招待の URL を開いた人に示す内容にする。`acceptable` と `email_mismatch` は、招待の内容（`InvitationContent`）を添える。`workspaceName` は、名簿の項目の名称。ほかの結果は、状態だけを返し、ワークスペースの名称と付与する内容を返さない。`availability` には、名簿の項目の状態を渡す。招待を変えない |
 | `accept` | `availability` の結果を、下の表で、エラーまたは受諾の結果にする。`availability` に渡す `viewer` は、`acceptor` が `existing_account` ならその `viewer`、`new_account` なら `null` |
@@ -948,7 +950,7 @@ const InvitationProcess: {
 - `viewer` は、招待を示した人のアカウント。`email` はそのメールアドレス、`member` は、そのアカウントの、その区画の `Member`（メンバーでなければ `null`）。ログインしていない人と、アカウントを作って参加する人は `null`
 - 宛先と異なるアカウントは、そのワークスペースのメンバーでも `email_mismatch`
 - `invitation`、`workspace`、`policy`、`viewer.member` は、招待の値から求めた一つの区画から読んだもの。`directory` は、名簿のそのワークスペースの状態で、名簿に無ければ `null`
-- 招待の値からワークスペースの ID を取り出せない要求（`SecretTokenIssuer.workspaceOf` が `null`）、取り出した区画に照合値の招待が無い要求、保持期間を過ぎた招待（[common.md](common.md) の「期限つきの一度きりの値」の保持期間）の要求は、`invitation` に `null` を渡す
+- 招待の値からワークスペースの ID を取り出せない要求（`SecretTokenIssuer.workspaceOf` が `null`）、取り出した区画に照合値の招待が無い要求、`Invitation.isAddressable` が偽の招待（[common.md](common.md) の「期限つきの一度きりの値」の保持期間を過ぎた招待）の要求は、`invitation` に `null` を渡す
 - 招待は、利用できるワークスペースだけで成り立つ（[index.md](index.md) の「利用できるワークスペース」）。初期所有者の招待は、作成が名簿を開設済みにした後に発行する
 
 `accept` の結果。
@@ -991,7 +993,7 @@ const InvitationProcess: {
 
 ### エラーコード
 
-Workspace が返す理由のコードを、すべて列挙する。共通のコード（`STALE_VERSION`、`ALREADY_EXISTS`、`SECRET_DIGEST_TAKEN`、`WORKSPACE_NOT_ACTIVE`、`PERMISSION_MISSING`、`OWNER_ONLY`、`ACTOR_NOT_ALLOWED`、`MFA_SETUP_REQUIRED`、`INVALID_QUERY`）は [common.md](common.md) にある。`WORKSPACE_NOT_ACTIVE` の意味は、[common.md](common.md) の「WriteScope」が定める。`MEMBERSHIP_ACCOUNT_MISSING` は、所属の索引（`MembershipIndex`）が返す。
+Workspace が返す理由のコードを、すべて列挙する。共通のコード（`STALE_VERSION`、`ALREADY_EXISTS`、`RESTORE_IN_PROGRESS`、`SECRET_DIGEST_TAKEN`、`WORKSPACE_NOT_ACTIVE`、`PERMISSION_MISSING`、`OWNER_ONLY`、`ACTOR_NOT_ALLOWED`、`MFA_SETUP_REQUIRED`、`InvalidEmailAddress`、`InvalidPagination`、`INVALID_QUERY`）は [common.md](common.md) にある。`WORKSPACE_NOT_ACTIVE` の意味は、[common.md](common.md) の「WriteScope」が定める。`MEMBERSHIP_ACCOUNT_MISSING` は、所属の索引（`MembershipIndex`）が返す。
 
 ```ts
 type WorkspaceErrorCode =
@@ -1133,13 +1135,13 @@ interface InvitationRepository
 
 | メソッド | 契約 |
 | --- | --- |
-| `insert` | 「Invitation」の不変条件の、種類ごとの `pending` の招待の一意性を、ポートが担保する。確定の時点で違反する書き込みは `ConflictError`（理由 `PENDING_INVITATION_EXISTS`）。同じ宛先の、`pending` のメンバーの招待と `pending` の初期所有者の招待は、どちらの順の `insert` も成功する。期限を過ぎた `pending` も `pending` として数える。同じ UnitOfWork で、同じ種類の前の `pending` を `revoked` に `save` し、新しい `pending` を `insert` する書き込みは成功する |
+| `insert` | 「Invitation」の不変条件の、種類ごとの `pending` の招待の一意性を、ポートが担保する。確定の時点で違反する書き込みは `ConflictError`（理由 `PENDING_INVITATION_EXISTS`）。期限を過ぎた `pending` も `pending` として数える。同じ UnitOfWork で、同じ種類の前の `pending` を `revoked` に `save` し、新しい `pending` を `insert` する書き込みは成功する |
 | `save` | 楽観ロックを必要とする。同じ招待への並行した受諾と取り消しは、一方だけが成功する |
 | `findById` | 区画の招待を返す。ほかのワークスペースの招待の ID には `null` |
 | `findByTokenDigest` | 区画の招待を、照合値の一致で引く。状態によらず返す。無ければ `null`。呼び出し側は、招待の値から `SecretTokenIssuer.workspaceOf` で求めたワークスペースの区画のリポジトリで呼ぶ |
 | `findPendingMemberByEmail` | 区画の、その宛先の、`grant` が `member` の `pending` の招待を返す。期限を過ぎたものも返す。初期所有者の招待は返さない。無ければ `null` |
 | `findPendingInitialOwner` | 区画の、`pending` の初期所有者の招待を、宛先によらず返す。期限を過ぎたものも返す。メンバーの招待は返さない。無ければ `null` |
-| `findPendingPage` | 区画の、`grant` が `member` の `pending` の招待を、作成日時の新しい順で返す。期限を過ぎたものも含む。初期所有者の招待は含まない。`count` は、該当する総件数 |
+| `findPendingPage` | 区画の、メンバーが扱う（`Invitation.isManagedByMembers` が真の）`pending` の招待を、作成日時の新しい順で返す。期限を過ぎたものも含む。`count` は、該当する総件数 |
 | `deleteAll` | 区画の消去（[common.md](common.md)）。対象は、区画のすべての招待。状態によらない。楽観ロックを使わない。`Workspace` が `closed` の区画では、0 を返す |
 | `deleteLapsed` | 一度きりの値の削除（[common.md](common.md) の「期限つきの一度きりの値」）。`lapsedAt` は `Invitation.lapsedAt`。区画が無いワークスペースでは 0 を返す。参加済みのメンバーは変えない。定期ジョブ「期限切れの記録の掃除」が使う |
 

@@ -408,7 +408,7 @@ type SubmissionBody = { data: ReceptionResult; fingerprints: FingerprintMatch[] 
 | `Reception<S, F>` | フォームの受付結果。受付完了と、理由付きの受付失敗の直和 |
 
 - 取得・送信・コンテンツ管理のクライアントの引数と結果は、これらの型を持つ
-- 非推奨の印（[../domains/schema.md](../domains/schema.md) の「非推奨」）の記法は `@deprecated`
+- 非推奨の印（[../domains/schema.md](../domains/schema.md) の「非推奨」）は、印付きの型 `Deprecated<T>` で示す。非推奨のモデル・項目・ブロックの種類の型と、非推奨の選択肢のリテラルの型を `Deprecated<T>` にする。`Deprecated<T>` は `T` と相互に代入でき、値の読み取りと指定を妨げない。`packages/client` は、型が非推奨かを判定する `IsDeprecated<X>` を公開する
 
 ### クライアント
 

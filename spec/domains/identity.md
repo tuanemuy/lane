@@ -164,6 +164,7 @@ const Session: {
   completeMfa(session: PendingMfaSession, now: Date): ActiveSession;
   standing(session: Session, now: Date): SessionStanding;
   lapsedAt(session: Session): Date;
+  isAddressable(session: Session, now: Date): boolean;
 };
 ```
 
@@ -174,6 +175,7 @@ const Session: {
 | `completeMfa` | `active` にし、`authenticatedAt` を `now`、`expiresAt` を `SessionPolicy.activeMs` 後にする。期限を判定しない。呼ぶのは `Authentication.completeMfa` だけ |
 | `standing` | 期限切れ（[common.md](common.md) の「期限つきの一度きりの値」の期限の境界）なら `expired`。それ以外は `status` を返す |
 | `lapsedAt` | 保持期間の起点。値は [common.md](common.md) の「期限つきの一度きりの値」に従う |
+| `isAddressable` | セッションの値で引いた操作の対象にできるセッションなら真。`OneTimeValueRetention.isForgotten(Session.lapsedAt(session), now)` が偽のセッション。状態によらない |
 
 不変条件。
 
@@ -242,6 +244,7 @@ const RecoveryRequest: {
   revoke(request: PendingRecoveryRequest, now: Date): RevokedRecoveryRequest;
   standing(request: RecoveryRequest, now: Date): RecoveryStanding;
   lapsedAt(request: RecoveryRequest): Date;
+  isAddressable(request: RecoveryRequest, now: Date): boolean;
 };
 ```
 
@@ -252,6 +255,7 @@ const RecoveryRequest: {
 | `revoke` | `revoked` にする。期限を過ぎた `pending` にも行える |
 | `standing` | `pending` で期限内なら `usable`、期限切れなら `expired`（期限の境界は [common.md](common.md) の「期限つきの一度きりの値」）。それ以外は `status` を返す |
 | `lapsedAt` | 保持期間の起点。値は [common.md](common.md) の「期限つきの一度きりの値」に従う |
+| `isAddressable` | 回復の値で引いた操作の対象にできる回復依頼なら真。`OneTimeValueRetention.isForgotten(RecoveryRequest.lapsedAt(request), now)` が偽の回復依頼。状態によらない |
 
 不変条件。
 
@@ -343,7 +347,7 @@ type UnauthenticatedReason = "CREDENTIALS_REJECTED" | "CODE_REJECTED" | "SESSION
 | --- | --- | --- |
 | `CREDENTIALS_REJECTED` | ログインの資格情報の誤り。アカウントが無い場合を含む | `Authentication.loginWithPassword` の `rejected` |
 | `CODE_REJECTED` | 確認コードの誤り | `Authentication.completeMfa` の `rejected`、`AccessRecovery.admit` の `code_rejected` |
-| `SESSION_INVALID` | その操作に使えるセッションが無い | 照合値に該当するセッションが無い（ログアウトと削除で失効したセッション、保持期間を過ぎたセッションを含む）、`Session.standing` が `expired`。管理画面の操作では、`Session.standing` が `active` でないセッションを、ログインを終えたセッションが無いものとして扱う。確認コードの入力では、`Session.standing` が `pending_mfa` でないセッションと、アカウントが多要素認証を設定済み（`enabled`）でないセッション（アクセス回復で解除した場合）を、確認コード待ちのセッションが無いものとして扱う。セッションを必要とする操作にセッションの値が示されない場合（宛先のアカウントがある招待の受諾を含む）も、この理由。ログアウトはこの理由を返さない。照合値で引けたセッションを `standing` によらず削除し、引けない値でも正常に終える |
+| `SESSION_INVALID` | その操作に使えるセッションが無い | 照合値に該当するセッションが無い（ログアウトと削除で失効したセッションと、`Session.isAddressable` が偽のセッションを含む）、`Session.standing` が `expired`。管理画面の操作では、`Session.standing` が `active` でないセッションを、ログインを終えたセッションが無いものとして扱う。確認コードの入力では、`Session.standing` が `pending_mfa` でないセッションと、アカウントが多要素認証を設定済み（`enabled`）でないセッション（アクセス回復で解除した場合）を、確認コード待ちのセッションが無いものとして扱う。セッションを必要とする操作にセッションの値が示されない場合（宛先のアカウントがある招待の受諾を含む）も、この理由。ログアウトはこの理由を返さない。照合値で引けたセッションを `standing` によらず削除し、引けない値でも正常に終える |
 
 `CREDENTIALS_REJECTED` と `CODE_REJECTED` は、入力し直しを求める。`SESSION_INVALID` は、再ログインを求める。
 
@@ -540,7 +544,7 @@ const AccessRecovery: {
 
 ### エラーコード
 
-Identity が返す理由のコードを、すべて列挙する。共通のコード（`STALE_VERSION`、`ALREADY_EXISTS`、`SECRET_DIGEST_TAKEN`、`ACTOR_NOT_ALLOWED`、`INVALID_QUERY`、`SECRET_UNAVAILABLE` など）は [common.md](common.md) にある。
+Identity が返す理由のコードを、すべて列挙する。共通のコード（`STALE_VERSION`、`ALREADY_EXISTS`、`RESTORE_IN_PROGRESS`、`SECRET_DIGEST_TAKEN`、`ACTOR_NOT_ALLOWED`、`INVALID_QUERY`、`SECRET_UNAVAILABLE` など）は [common.md](common.md) にある。
 
 ```ts
 type IdentityErrorCode =

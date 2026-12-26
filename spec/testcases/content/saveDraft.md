@@ -33,3 +33,4 @@
 | TC-content-saveDraft-34 | A のモデルの単一選択の項目 `tone` は非推奨でなく、その選択肢 `old` は非推奨。A の最新の内容の `tone` は `old` | 編集権限を持つメンバーが、`tone` を非推奨でない選択肢 `calm` に変えた値で保存する | 保存する。下書きの `tone` は `calm` |
 | TC-content-saveDraft-35 | A のモデルのブロックの項目 `sections` は非推奨でなく、ブロックの種類 `banner` は非推奨。A の最新の内容の `sections` は `banner` のブロックを一つ持つ | 編集権限を持つメンバーが、`sections` から `banner` のブロックを削除した値で保存する | 保存する。下書きの `sections` は `banner` のブロックを持たない |
 | TC-content-saveDraft-36 | A のモデルの単一選択の項目 `tone` は非推奨でなく、その選択肢 `old` は非推奨。A の最新の内容の `tone` は `calm` | 編集権限を持つメンバーが、`tone` を `old` にした値で保存する | `ValidationError` を返す。`tone` を示す。A の下書きは変わらない |
+| TC-content-saveDraft-37 | A のモデルのコンテンツ参照の項目 `related` が許可するモデルは M1 だけ。T はモデル M2 のコンテンツ | 編集権限を持つメンバーが、`related` で T を参照する値で A を保存する | エラーにしない。保存し、`related` の参照先の不適合（`referenceMismatch`）を、型を満たさない入力エラーとして下書きの入力エラーに返す |

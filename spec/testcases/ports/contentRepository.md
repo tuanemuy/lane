@@ -35,6 +35,7 @@
 | TC-ports-contentRepository-07 | `M1` のごみ箱に単一モデルのコンテンツ S、通常の管理対象に単一モデルのコンテンツ S2 がある | ごみ箱から復元した S を `save` する | `ConflictError`（`SINGLE_EXISTS`）になる。`findSingle`（`M1`）は S2 を返す。`findById`（S）の `location` は `trashed` |
 | TC-ports-contentRepository-08 | `M1` のごみ箱に単一モデルのコンテンツ S、通常の管理対象に単一モデルのコンテンツ S2 がある | 一つの UnitOfWork で、ごみ箱へ移動した S2 の `save` と、ごみ箱から復元した S の `save` を呼ぶ | 成功する。`findSingle`（`M1`）は S を返す |
 | TC-ports-contentRepository-09 | `M1` に単一モデルのコンテンツが無い | 一つの UnitOfWork で、`M1` の単一モデルのコンテンツを、別の ID で二つ `insert` する | `ConflictError`（`SINGLE_EXISTS`）になる。`findSingle`（`M1`）は `null` を返す |
+| TC-ports-contentRepository-356 | `M1` の通常の管理対象に、単一モデルのコンテンツ S がある | S と同じ ID の、`M1` の単一モデルのコンテンツを `insert` する | `ConflictError`（`ALREADY_EXISTS`）になる。`findById` は前提条件の S を返す |
 | TC-ports-contentRepository-10 | `M1` に複数件モデルのコンテンツ A がある | `M1` に複数件モデルのコンテンツ B を `insert` する | 成功する。`findById` が A と B をそれぞれ返す |
 | TC-ports-contentRepository-11 | コンテンツ T がある | 下書きが T への必須の参照を持つ A を `insert` する | `findInbound`（対象 T）が、参照元 A、`holder` が `draft`、`strength` が `required` の記録を返す |
 | TC-ports-contentRepository-12 | ID が `t` のコンテンツは無い。ごみ箱のコンテンツ T がある。A は無い | 下書きが、`t` への任意の参照、`t` への必須の参照、`t` への本文のリンク（`link`）、T への必須の参照、A 自身への必須の参照を持つ A を `insert` する | 成功する。`findById` が、それらの参照を持つ A を返す |
@@ -102,6 +103,7 @@
 | TC-ports-contentRepository-59 | `M1` のごみ箱にだけ、単一モデルのコンテンツ S がある | `findSingle`（`M1`）を呼ぶ | `null` を返す |
 | TC-ports-contentRepository-60 | `M1` のごみ箱に単一モデルのコンテンツ S、通常の管理対象に単一モデルのコンテンツ S2 がある | `findSingle`（`M1`）を呼ぶ | S2 を返す |
 | TC-ports-contentRepository-61 | `M1` に単一モデルのコンテンツ S がある | `findSingle` が返した `expectedVersion` で、S を変えた内容を `save` する | 成功する |
+| TC-ports-contentRepository-355 | `M2` は複数件モデルで、通常の管理対象にコンテンツ A がある | `findSingle`（`M2`）を呼ぶ | `null` を返す |
 
 ## findPage: 対象
 

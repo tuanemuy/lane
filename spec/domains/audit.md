@@ -269,7 +269,7 @@ const AuditLogFilter: {
 
 ### エラーコード
 
-Audit が返す理由のコードを、すべて列挙する。共通のコード（`ALREADY_EXISTS`、`WORKSPACE_NOT_ACTIVE`、`PERMISSION_MISSING`、`ACTOR_NOT_ALLOWED`、`InvalidPagination`、`INVALID_QUERY`）は [common.md](common.md) にある。
+Audit が返す理由のコードを、すべて列挙する。共通のコード（`ALREADY_EXISTS`、`RESTORE_IN_PROGRESS`、`WORKSPACE_NOT_ACTIVE`、`PERMISSION_MISSING`、`ACTOR_NOT_ALLOWED`、`MFA_SETUP_REQUIRED`、`InvalidPagination`、`INVALID_QUERY`）は [common.md](common.md) にある。
 
 ```ts
 type AuditErrorCode =

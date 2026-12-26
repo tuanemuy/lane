@@ -12,3 +12,4 @@
 | TC-form-changeNotificationTemplate-12 | 現行のフォーム F の `active` の設定。参照の検証の後、確定までに、スキーマの反映が確定する（F を削除する反映を含む） | `notification:manage` を持つメンバーが、F の通知定義を変更する | `ConflictError`（`SCHEMA_CHANGED`）。F の通知定義は変わらない。操作履歴は残らない |
 | TC-form-changeNotificationTemplate-14 | 現行のフォーム F の `active` の設定 | `intake:manage` だけを持つメンバーが、F の通知定義を変更する | `ForbiddenError`（`PERMISSION_MISSING`）。不足する権限は `notification:manage`。F の通知定義は変わらない。操作履歴は残らない |
 | TC-form-changeNotificationTemplate-15 | 現行のフォーム F の `active` の設定。F の通知定義に参照の不整合は無い | `notification:manage` を持つメンバーが、現在の通知定義と等しい内容に変更する | 現在の通知定義を返す。保存せず、F の設定の `version` は変わらない。操作履歴は残らない |
+| TC-form-changeNotificationTemplate-16 | 現行のフォーム F の `active` の設定 | `notification:manage` を持つメンバーが、本文を記法の文字列「記号 \{{ を含む」にして F の通知定義を変更し、F の運用設定を取得する。続けて、取得した通知定義を入力例で描画する | 取得した本文の記法の文字列は、入力と同じ「記号 \{{ を含む」。描画した本文は、文字どおりの `{{` を持つ「記号 {{ を含む」 |

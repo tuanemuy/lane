@@ -9,7 +9,7 @@
 - 照合: 照合の結果（`passwordMatches`、`codeMatches`）は、ユースケースがポートを呼んで求め、ドメインサービスに渡す。求め方と、結果の扱いは [../domains/identity.md](../domains/identity.md) の「ドメインサービス」
 - ログインの試行の制限: セッションを始めるドメインサービスを呼ぶユースケースは、照合の前に、アカウントのメールアドレス（ログインでは入力したメールアドレス）の `LoginAttemptPolicy.key` と `LoginAttemptPolicy.limit` で `UsageLimiter.check` を呼び、結果を `standing` として渡す。`Authentication` の結果が `rejected` なら、`UsageLimiter.record` で失敗を一つ記録する。`now` には、ユースケースの初めに求めた現在時刻を渡す
 - 秘密の値: 扱いは [../domains/identity.md](../domains/identity.md) の「値オブジェクト」。値で引く対象の `NotFoundError` は [../domains/index.md](../domains/index.md) の「共通の型とポート」のエラーの表
-- 一度きりの値: セッションの値と回復の値で集約を引くユースケースは、[../domains/common.md](../domains/common.md) の「期限つきの一度きりの値」に従う。`lapsedAt` は `Session.lapsedAt`、`RecoveryRequest.lapsedAt`
+- 一度きりの値: セッションの値と回復の値で集約を引くユースケースは、[../domains/common.md](../domains/common.md) の「期限つきの一度きりの値」に従う。引いた集約を操作の対象にできるかは、`Session.isAddressable`、`RecoveryRequest.isAddressable`（[../domains/identity.md](../domains/identity.md) の「Session」「RecoveryRequest」）で判定する
 - 回復用の URL: メールの本文に入れる回復用の URL は、[../domains/index.md](../domains/index.md) の「URL の組み立て」に従い、`RecoveryLink.url` で作る
 - UnitOfWork: Identity のユースケースが開く UnitOfWork の `WriteScope` は、どれも `{ kind: "installation" }`（[../domains/common.md](../domains/common.md) の「WriteScope」）。各ユースケースの「UnitOfWork」は、この区画の UnitOfWork を指す。ワークスペースの区画と、所属の索引（Workspace）を読み書きしない
 
@@ -32,7 +32,7 @@
 - **認可**: セッションの値
 - **入力**: セッションの値、確認コード
 - **出力**: `active` になったセッションの有効期限。結果の種類は `Authentication.completeMfa` の `authenticated`
-- **使用するドメインの振る舞い・ポート**: `SecretTokenIssuer.digest`、`SessionTokenDigest.create`、`SessionRepository.findByTokenDigest`、`Clock.now`、`Session.lapsedAt`、`OneTimeValueRetention.isForgotten`、`Session.standing`、`AccountRepository.findById`、`Account.isMfaEnabled`、`LoginAttemptPolicy.key`・`limit`、`UsageLimiter.check`・`record`、`TotpCode.parse`、`Account.totpSecret`、`TotpAuthenticator.verify`、`Authentication.completeMfa`、`SessionRepository.save`
+- **使用するドメインの振る舞い・ポート**: `SecretTokenIssuer.digest`、`SessionTokenDigest.create`、`SessionRepository.findByTokenDigest`、`Clock.now`、`Session.isAddressable`、`Session.standing`、`AccountRepository.findById`、`Account.isMfaEnabled`、`LoginAttemptPolicy.key`・`limit`、`UsageLimiter.check`・`record`、`TotpCode.parse`、`Account.totpSecret`、`TotpAuthenticator.verify`、`Authentication.completeMfa`、`SessionRepository.save`
 - **トランザクション境界**: 一つの UnitOfWork（`sessionRepository.save`）。`UsageLimiter.check` は、UnitOfWork の前に呼ぶ
 
 ## ログアウトする（`logOut`）
@@ -43,7 +43,7 @@
 - **認可**: セッションの値
 - **入力**: セッションの値
 - **出力**: なし
-- **使用するドメインの振る舞い・ポート**: `SecretTokenIssuer.digest`、`SessionTokenDigest.create`、`SessionRepository.findByTokenDigest`、`Clock.now`、`Session.lapsedAt`、`OneTimeValueRetention.isForgotten`、`SessionRepository.delete`
+- **使用するドメインの振る舞い・ポート**: `SecretTokenIssuer.digest`、`SessionTokenDigest.create`、`SessionRepository.findByTokenDigest`、`Clock.now`、`Session.isAddressable`、`SessionRepository.delete`
 - **トランザクション境界**: 一つの UnitOfWork（`sessionRepository.delete`）
 
 ## セッションからアカウントを確かめる（`resolveSessionAccount`）
@@ -54,7 +54,7 @@
 - **認可**: セッションの値
 - **入力**: セッションの値
 - **出力**: セッションと、そのアカウント。入口は、アカウントの ID を、セッションで確かめたアカウントとして後続のユースケースへ渡す
-- **使用するドメインの振る舞い・ポート**: `SecretTokenIssuer.digest`、`SessionTokenDigest.create`、`SessionRepository.findByTokenDigest`、`Clock.now`、`Session.lapsedAt`、`OneTimeValueRetention.isForgotten`、`Session.standing`、`AccountRepository.findById`
+- **使用するドメインの振る舞い・ポート**: `SecretTokenIssuer.digest`、`SessionTokenDigest.create`、`SessionRepository.findByTokenDigest`、`Clock.now`、`Session.isAddressable`、`Session.standing`、`AccountRepository.findById`
 - **トランザクション境界**: UnitOfWork は不要。書き込みがない
 
 ## 多要素認証の設定を始める（`startMfaEnrollment`）
@@ -120,7 +120,7 @@
 - **認可**: 回復の値
 - **入力**: 回復の値
 - **出力**: `RecoveryStanding`（`usable` / `expired` / `used` / `revoked`）と、`usable` の場合に、アカウントが多要素認証を設定しているか
-- **使用するドメインの振る舞い・ポート**: `SecretTokenIssuer.digest`、`RecoveryTokenDigest.create`、`RecoveryRequestRepository.findByTokenDigest`、`Clock.now`、`RecoveryRequest.lapsedAt`、`OneTimeValueRetention.isForgotten`、`RecoveryRequest.standing`、`AccountRepository.findById`、`Account.isMfaEnabled`
+- **使用するドメインの振る舞い・ポート**: `SecretTokenIssuer.digest`、`RecoveryTokenDigest.create`、`RecoveryRequestRepository.findByTokenDigest`、`Clock.now`、`RecoveryRequest.isAddressable`、`RecoveryRequest.standing`、`AccountRepository.findById`、`Account.isMfaEnabled`
 - **トランザクション境界**: UnitOfWork は不要。書き込みがない
 
 ## 新しいパスワードを設定してアクセスを回復する（`completeAccessRecovery`）
@@ -131,7 +131,7 @@
 - **認可**: 回復の値
 - **入力**: 回復の値、新しいパスワード、多要素認証の選択（`RecoveryMfaChoice`。多要素認証を設定していないアカウントでは無し）
 - **出力**: 多要素認証を解除したかどうか（`RecoveryReset` の `kind`）と、`SessionIssuance.start` の結果の種類 `started`（セッションの値と有効期限）/ `login_required`（`retryAt`）
-- **使用するドメインの振る舞い・ポート**: `SecretTokenIssuer.digest`、`RecoveryTokenDigest.create`、`RecoveryRequestRepository.findByTokenDigest`、`Clock.now`、`RecoveryRequest.lapsedAt`、`OneTimeValueRetention.isForgotten`、`AccountRepository.findById`、`TotpCode.parse`、`Account.totpSecret`、`TotpAuthenticator.verify`（確認コードを入力した場合）、`AccessRecovery.admit`、`PasswordHasher.hash`（`admitted` の場合）、`LoginAttemptPolicy.key`・`limit`、`UsageLimiter.check`、`AccessRecovery.complete`、`SecretTokenIssuer.issue`、`SessionTokenDigest.create`、`IdGenerator.generate`、`SessionIssuance.start`、`AccountRepository.save`、`RecoveryRequestRepository.save`、`SessionRepository.insert`（`started` の場合）
+- **使用するドメインの振る舞い・ポート**: `SecretTokenIssuer.digest`、`RecoveryTokenDigest.create`、`RecoveryRequestRepository.findByTokenDigest`、`Clock.now`、`RecoveryRequest.isAddressable`、`AccountRepository.findById`、`TotpCode.parse`、`Account.totpSecret`、`TotpAuthenticator.verify`（確認コードを入力した場合）、`AccessRecovery.admit`、`PasswordHasher.hash`（`admitted` の場合）、`LoginAttemptPolicy.key`・`limit`、`UsageLimiter.check`、`AccessRecovery.complete`、`SecretTokenIssuer.issue`、`SessionTokenDigest.create`、`IdGenerator.generate`、`SessionIssuance.start`、`AccountRepository.save`、`RecoveryRequestRepository.save`、`SessionRepository.insert`（`started` の場合）
 - **トランザクション境界**: 一つの UnitOfWork（`recoveryRequestRepository` と `accountRepository` の読み取り、両方の `save`、`started` の場合は `sessionRepository.insert`）。`PasswordHasher.hash` と `UsageLimiter.check` は、UnitOfWork の前に呼ぶ
 
 ## 期限切れのセッションと回復依頼を掃除する（`purgeExpiredSessionsAndRecoveryRequests`）

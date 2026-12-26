@@ -76,7 +76,7 @@ D は、断りが無ければ、t1 に作成した N と E1 の送信。N と E2
 
 | ID | 前提条件 | 操作 | 期待結果 |
 |---|---|---|---|
-| TC-ports-webhookDeliveryRepository-38 | N の E1〜E3 と、P の E1 の送信が保存済み | `findByNotification(N.id)` を呼ぶ | N と E1、N と E2、N と E3 の順（宛先の ID の昇順）で返す。P の送信を返さない。`version` を返さない |
+| TC-ports-webhookDeliveryRepository-38 | N の E1〜E3 と、P の E1 の送信が保存済み | `findByNotification(N.id)` を呼ぶ | N と E1、N と E2、N と E3 の順（宛先の ID の昇順）で返す。P の送信を返さない。各要素は送信そのもので、`expectedVersion` を持たない |
 | TC-ports-webhookDeliveryRepository-40 | N と E1 が保存済み | 送信の無い通知の ID で `findByNotification` を呼ぶ | 空の列を返す |
 | TC-ports-webhookDeliveryRepository-41 | W1 に N と E1、W2 に、同じ通知の ID の送信が保存済み | W1 の区画のリポジトリで `findByNotification(N.id)` を呼ぶ | W1 の 1 件だけを返す |
 

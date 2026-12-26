@@ -9,3 +9,4 @@
 | TC-token-revealBrowserTokenValue-06 | アプリ連携の権限を持つメンバー。失効済みのブラウザ用トークンがある | そのトークンの ID を指定する | 値を返さず、失効済みであることを返す |
 | TC-token-revealBrowserTokenValue-07 | アプリ連携の権限を持つメンバー。期限から `OneTimeValueRetention.ms` を過ぎた、手動発行のブラウザ用トークンがある。定期ジョブはまだ削除していない | そのトークンの ID を指定する | `NotFoundError`。値を返さない |
 | TC-token-revealBrowserTokenValue-08 | アプリ連携の権限を持つメンバー。期限を過ぎ、期限から `OneTimeValueRetention.ms` を過ぎていない、手動発行のブラウザ用トークンがある | そのトークンの ID を指定する | トークンの値を返す |
+| TC-token-revealBrowserTokenValue-09 | アプリ連携の権限を持つメンバー。初期構成で宣言したブラウザ用トークンがある | そのトークンの ID を指定する | 初期構成で宣言した値と同じトークンの値を返す |

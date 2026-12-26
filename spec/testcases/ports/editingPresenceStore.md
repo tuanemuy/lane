@@ -11,7 +11,6 @@
 - 読み取りも書き込みも、`UnitOfWorkProvider.run` の UnitOfWork の外で呼ぶ。前提条件の書き込みは、呼び出しを完了済み
 - `deleteExpired` の `now` は時点 `t`
 - 記録が有効かどうかの判定と、`list` が返す順序は、このファイルで確かめない
-- バックアップと復旧での記録の扱いの例は、[backupStore.md](backupStore.md) が持つ
 
 ## put と find
 

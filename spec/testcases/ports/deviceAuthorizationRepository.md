@@ -29,6 +29,7 @@
 | TC-ports-deviceAuthorizationRepository-07 | D を保存し、削除してある | D と二つの照合値が同じで、ID が別の依頼 F を `insert` する | 確定する。`findByApprovalDigest` が F を返す |
 | TC-ports-deviceAuthorizationRepository-08 | 依頼が無い | 承認の値の照合値が同じで、ID が別の D と F を、並行して `insert` する | 一方だけが確定し、他方の `run` は `ConflictError`（理由 `SECRET_DIGEST_TAKEN`）を投げる。`findById` は、確定した方だけを返す |
 | TC-ports-deviceAuthorizationRepository-09 | 依頼が無い | 受け取りの値の照合値が同じで、ID が別の D と F を、並行して `insert` する | 一方だけが確定し、他方の `run` は `ConflictError`（理由 `SECRET_DIGEST_TAKEN`）を投げる。`findById` は、確定した方だけを返す |
+| TC-ports-deviceAuthorizationRepository-60 | D が保存済み | D の承認の値の照合値と同じ値を受け取りの値の照合値に持ち、ID と承認の値の照合値が別の依頼 F を `insert` する | 確定する。`findById(F.id)` は F を返す |
 
 ## findById
 

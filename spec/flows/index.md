@@ -332,7 +332,7 @@
 | （なし）→ 消去待ち | 経路（保管の予約）の、予約を取り除く三つの確定（結果の確定、後始末、回収）の主体。記録する実体の位置は [../domains/media.md](../domains/media.md) の「StorageReservation」が定める。予約を取り除く確定と同じ UnitOfWork |
 | （なし）→ 消去待ち | F-20 のメディアの削除の主体。削除したメディアの、元のファイルとすべての派生形式。`Media` の削除と同じ UnitOfWork |
 | （なし）→ 消去待ち | F-06 の、派生形式の記録を保存する主体（定義の適用、生成の完了）。記録する実体の位置は [../domains/media.md](../domains/media.md) の「ObjectRemoval」が定める。派生形式の記録の保存と同じ UnitOfWork |
-| 消去待ち →（なし） | 消去待ちを記録した上の主体（その UnitOfWork の確定の後）、「消去待ちの実体を消去する（`purgeRemovedObjects`）」（Media）（定期ジョブ「メディアの実体の消去」）。実体の消去の後に、記録を削除する（[../usecases/media.md](../usecases/media.md) の「消去待ちの消去」） |
+| 消去待ち →（なし） | 消去待ちを記録した上の主体のうち、回収を除く主体（その UnitOfWork の確定の後）、「消去待ちの実体を消去する（`purgeRemovedObjects`）」（Media）（定期ジョブ「メディアの実体の消去」）。回収が記録した消去待ちは、同じ定期ジョブで回収に続けて呼ばれる `purgeRemovedObjects` が消去する。実体の消去の後に、記録を削除する（[../usecases/media.md](../usecases/media.md) の「消去待ちの消去」） |
 
 経路（実体）。元のファイルと派生形式は、同じ遷移を取る。
 
@@ -431,7 +431,7 @@
 | --- | --- |
 | （なし）→ `pending`（`email`） | 「アクセス回復を依頼する（`requestAccessRecovery`）」（Identity） |
 | （なし）→ `pending`（`operator`） | 「管理者復旧の回復の値を発行する（`issueOperatorRecoveryToken`）」（Identity） |
-| `pending` → `revoked` | 「アクセス回復を依頼する（`requestAccessRecovery`）」（Identity）、「管理者復旧の回復の値を発行する（`issueOperatorRecoveryToken`）」（Identity）。同じアカウントの、同じ `channel` の新しい回復依頼の発行。新しい `pending` の作成と同じ UnitOfWork |
+| `pending` / 期限切れ → `revoked` | 「アクセス回復を依頼する（`requestAccessRecovery`）」（Identity）、「管理者復旧の回復の値を発行する（`issueOperatorRecoveryToken`）」（Identity）。同じアカウントの、同じ `channel` の新しい回復依頼の発行。新しい `pending` の作成と同じ UnitOfWork |
 | `pending` → `used` | 「新しいパスワードを設定してアクセスを回復する（`completeAccessRecovery`）」（Identity）。`Account` の更新と、セッションを始める回復ではセッションの作成と同じ UnitOfWork（F-09、F-22） |
 | `pending` → 期限切れ | 主体は無い。`RecoveryRequest.standing` が現在時刻から求める |
 | 期限切れ / `used` / `revoked` → 保持期間を過ぎた | 主体は無い。`OneTimeValueRetention.isForgotten` が、`RecoveryRequest.lapsedAt` と現在時刻から求める |
@@ -462,9 +462,9 @@
 | （なし）→ `pending`（`member`） | 「メンバーを招待する（`inviteMember`）」（Workspace） |
 | （なし）→ `pending`（`initial_owner`） | 「ワークスペースを作成し、初期所有者の招待を発行する（`createWorkspace`）」（Installation）の招待の発行の段と、「初期所有者の招待を発行し直す（`reissueInitialOwnerInvitation`）」（Installation）。名簿で開設済みの、所有者がいない（`vacant`）ワークスペース |
 | `pending` → `accepted` | 「招待を受諾する（`acceptInvitation`）」（Workspace）。参加の後段。`Member` の作成、または既存の `Member` の所有者への指定と同じ UnitOfWork。この確定で参加は成立する。初期所有者の招待の受諾は、同じ UnitOfWork で、所有者の指定を `vacant` から `designated` にする（F-23）。前段と確かめ直しが設置の区画に書くアカウント、所属の索引の項目、セッションの遷移は、F-22 と F-09 が持つ |
-| `pending`（`member`）→ `revoked` | 「招待を取り消す（`revokeInvitation`）」（Workspace） |
-| `pending`（`member`）→ `revoked` | 「メンバーを招待する（`inviteMember`）」（Workspace）。同じ宛先への新しい招待による置き換え。新しい `pending` の作成と同じ UnitOfWork |
-| `pending`（`initial_owner`）→ `revoked` | 上の、初期所有者の招待を発行する二つの主体。前の `pending` の初期所有者の招待の失効。新しい `pending` の作成と同じ UnitOfWork |
+| `pending`（`member`）/ 期限切れ（`member`）→ `revoked` | 「招待を取り消す（`revokeInvitation`）」（Workspace） |
+| `pending`（`member`）/ 期限切れ（`member`）→ `revoked` | 「メンバーを招待する（`inviteMember`）」（Workspace）。同じ宛先への新しい招待による置き換え。新しい `pending` の作成と同じ UnitOfWork |
+| `pending`（`initial_owner`）/ 期限切れ（`initial_owner`）→ `revoked` | 上の、初期所有者の招待を発行する二つの主体。前の `pending` の初期所有者の招待の失効。新しい `pending` の作成と同じ UnitOfWork |
 | `pending` → 期限切れ | 主体は無い。`Invitation.standing` が現在時刻から求める |
 | 期限切れ / `accepted` / `revoked` → 保持期間を過ぎた | 主体は無い。`OneTimeValueRetention.isForgotten` が、`Invitation.lapsedAt` と現在時刻から求める |
 | 保持期間を過ぎた →（削除） | 「期限切れの招待を掃除する（`purgeExpiredInvitations`）」（Workspace）（定期ジョブ「期限切れの記録の掃除」） |
@@ -501,7 +501,6 @@
 | 索引だけ → `active` | 「設置を起動する（`bootInstallation`）」（Installation）。初期構成の読み込みのワークスペースごとの段。アプリに紐付く（F-23、F-13） |
 | （なし）→ `active` | 「スクリプトの認証の結果を受け取る（`redeemDeviceAuthorization`）」（Token）。メンバーに紐付く。受け取りの後段（F-15） |
 | （なし）→ `active` | 「引き換えの値をトークンに引き換える（`redeemPreviewExchange`）」（Token）。メンバーに紐付く。引き換えを `redeemed` にする UnitOfWork（F-14） |
-| `active` → `active`（利用元の限定と利用量の制限の変更） | 「ブラウザ用トークンの利用元の限定と利用量の制限を変える（`changeBrowserTokenRestrictions`）」（Token）。変えるトークンは [../domains/token.md](../domains/token.md) の「Token」の `changeRestrictions` が定める |
 | `active` → 期限切れ | 主体は無い。`Token.standing` が現在時刻から求める |
 | `active` / 期限切れ → `revoked` | 「トークンを失効させる（`revokeToken`）」（Token） |
 | `active` → `revoked` | 「自分に紐付くトークンを失効させる（`revokeOwnToken`）」（Token）。失効させるトークンは [../domains/token.md](../domains/token.md) の「自分に紐付くトークンの失効」が定める |
@@ -605,7 +604,7 @@
   - 正常: `redeemed` で、トークンがある依頼
   - 異常: `redeemed` で、トークンが無い依頼。後段が確定しなかった受け取りと、前段の後に止まった受け取りが残す。依頼の `tokenId` は、存在しないトークンを指す
   - 異常: `denied`、期限切れ
-  - どの終端の依頼も、出る遷移は、保持期間を過ぎた後の削除だけ。発行済みのトークンは、F-12 の経路で残る
+  - 期限切れの `pending` の出る遷移は、経路の承認しない操作による `denied` と、保持期間を過ぎた後の削除。ほかの終端の依頼の出る遷移は、保持期間を過ぎた後の削除だけ。発行済みのトークンは、F-12 の経路で残る
 - **失敗時の扱い**
   - 受け取りを繰り返す主体は、スクリプトの実行環境のコマンド。結果ごとの続け方は [../scenario/authentication.md](../scenario/authentication.md) の AUTH-06 が、結果は [../testcases/token/redeemDeviceAuthorization.md](../testcases/token/redeemDeviceAuthorization.md) が定める
   - 途中で止まった受け取りが残す状態は [../testcases/token/redeemDeviceAuthorization.md](../testcases/token/redeemDeviceAuthorization.md) が、以後の受け取りの結果は [../domains/token.md](../domains/token.md) の「DeviceAuthorizationProcess」が定める。`redeemed` でトークンが無い依頼と、応答が届かなかった依頼の回復の主体はスクリプトで、認証を初めからやり直す。応答が届かなかったトークンは `active` のまま残る（F-12）
@@ -641,7 +640,7 @@
   - 延ばされなくなった記録: 失効し、定期ジョブ「編集中の記録の掃除」が削除する
   - 途中で中断した掃除: 残りの失効した記録は、失効のまま残り、定期ジョブ「編集中の記録の掃除」の次の起動が削除する
   - 途中で中断した利用終了の消去: そのワークスペースの記録は残り、F-23 の区画の消去の続きが削除する。消去の後に書かれた記録は、失効し、定期ジョブ「編集中の記録の掃除」が削除する
-  - 復旧と利用の再開: 記録は、復旧の前のまま残る（[../domains/content.md](../domains/content.md) の「EditingPresenceStore」）。残った記録は、失効し、利用の再開の後に、定期ジョブ「編集中の記録の掃除」が削除する（F-24）
+  - 復旧と利用の再開: 記録は、復旧の前のまま残る（[../domains/installation.md](../domains/installation.md) の「BackupStore」）。残った記録は、失効し、利用の再開の後に、定期ジョブ「編集中の記録の掃除」が削除する（F-24）
 
 ### F-17 履歴の版とごみ箱の保持
 
@@ -697,10 +696,10 @@
 | --- | --- |
 | （なし）→ 保存済み | 「フォームの送信を受け付ける（`acceptSubmission`）」（Form）。受け付けた送信。通知（F-04）とともに作る |
 | 保存済み → 保存済み（保持方針の置き換え） | 「保持方針を既存の回答へ適用する（`applyRetentionToSubmissions`）」（Form） |
-| 保存済み → 保存済み（保持期限切れ） | 主体は無い。`Submission.expiresAt` と現在時刻から求める |
+| 保存済み → 保存済み（保持期間を過ぎた） | 主体は無い。`Submission.expiresAt` と現在時刻から求める |
 | 保存済み →（削除） | 「回答を削除する（`deleteSubmissions`）」（Form）。保持期限によらない |
-| 保存済み（保持期限切れ）→（削除） | 「保持期限を過ぎた回答を自動整理する（`purgeExpiredSubmissions`）」（Form）（定期ジョブ「回答の自動整理」） |
-| 保存済み（保持期限切れ）→（削除） | 「利用を再開する（`resumeInstallation`）」（Installation）。Form の「利用再開前の処理」（F-24） |
+| 保存済み（保持期間を過ぎた）→（削除） | 「保持期間を過ぎた回答を自動整理する（`purgeExpiredSubmissions`）」（Form）（定期ジョブ「回答の自動整理」） |
+| 保存済み（保持期間を過ぎた）→（削除） | 「利用を再開する（`resumeInstallation`）」（Installation）。Form の「利用再開前の処理」（F-24） |
 
 - **参照**: 「回答を一覧・検索する（`searchSubmissions`）」（Form）、「回答を取得する（`getSubmission`）」（Form）、「回答の対象のフォームを一覧する（`listSubmissionForms`）」（Form）、「保持方針の既存の回答への適用を確認する（`previewRetentionApplication`）」（Form）、通知の送信（F-04）。「利用を再開する（`resumeInstallation`）」（Installation）は、確認に、Form が [../domains/form.md](../domains/form.md) の「利用再開前の処理」に公開する項目を、「ワークスペースの終了前の確認を示す（`previewWorkspaceClosure`）」（Installation）は、同じ文書の「利用終了の消去」に公開する項目を示す
 - **終端**: 削除。回答と、その通知は残らない（F-04、F-25）
@@ -708,9 +707,9 @@
   - 受け付けなかった送信と、確定しなかった送信は、回答も通知もイベントも残さない。確定しなかった送信は、アプリが送り直す。アプリへ返す結果は、[../usecases/app-api.md](../usecases/app-api.md) の「フォームの受付結果」が定める
   - 途中で止まった保持方針の適用は、確定した分の回答を置き換えたまま、残りの回答を元の保持方針のまま残す。止まった原因ごとの回復の主体は、[../testcases/form/applyRetentionToSubmissions.md](../testcases/form/applyRetentionToSubmissions.md) が定める
   - 確定しなかった「回答を削除する（`deleteSubmissions`）」（Form）は、どの回答も変えず、メンバーがやり直す
-  - 途中で中断した自動整理は、確定した削除を残す。残りの保持期限切れの回答は、次の起動が削除する
+  - 途中で中断した自動整理は、確定した削除を残す。保持期間を過ぎた残りの回答は、次の起動が削除する
   - 利用終了の途中のワークスペースの回答から出る遷移は、定期ジョブ「回答の自動整理」による削除、区画の消去（F-23）、復旧の後の利用再開前の処理（F-24）
-  - 復旧の後: 「利用を再開する（`resumeInstallation`）」（Installation）が呼ぶ Form の「利用再開前の処理」で、削除が確定しなかった回答は、保存済み（保持期限切れ）のまま、Form の残件数に残る。残件数が残る間、設置は `awaiting_resume` のまま残り、実行し直した再開が残りを削除する（F-24）
+  - 復旧の後: 「利用を再開する（`resumeInstallation`）」（Installation）が呼ぶ Form の「利用再開前の処理」で、削除が確定しなかった回答は、保存済み（保持期間を過ぎた）のまま、Form の残件数に残る。残件数が残る間、設置は `awaiting_resume` のまま残り、実行し直した再開が残りを削除する（F-24）
 
 ## 集約のライフサイクル
 
@@ -913,6 +912,7 @@
 | `open` / `active`（`vacant`）→ `open` / `active`（`designated`） | 「招待を受諾する（`acceptInvitation`）」（Workspace）。初期所有者の招待の受諾の後段（F-11、F-22） |
 | `provisioning`・`open` / なし・`active` → `retiring` / 同じ `Workspace` | 「ワークスペースの利用を終了する（`closeWorkspace`）」（Installation）。名簿の状態の変更。この確定から、ワークスペースは利用終了の途中になる |
 | `retiring` / なし → `retiring` / `closing` | 利用終了の二つの主体。開始。区画の段の前に止まった作成の利用終了が当たる |
+| `retiring` / なし → `retiring` / `active`（`vacant`） | 「ワークスペースを作成し、初期所有者の招待を発行する（`createWorkspace`）」（Installation）。区画の段。名簿の状態の変更の後、利用終了の開始より先に確定した区画の段（[../domains/workspace.md](../domains/workspace.md) の「作成と利用終了の並行」） |
 | `retiring` / `active` → `retiring` / `closing` | 利用終了の二つの主体。開始 |
 | `retiring` / `closing` → `retiring` / `closed` | 利用終了の二つの主体。開始の後の、区画の消去 |
 | `retiring` / `closed` → なし / `closed` | 「ワークスペースの利用終了を完了させる（`completeWorkspaceClosures`）」（Installation）（定期ジョブ「利用終了の完了」）。Media の処理が残っていないことを確かめ、区画の外の実体を消去した後（F-07）の、最後の段。同じ UnitOfWork で、設置の区画に残るそのワークスペースの記録が消える（F-12、F-22） |
@@ -940,6 +940,7 @@
   - そのワークスペースを指すスクリプトの認証の依頼に残る状態は F-15 が持つ
   - `operating` でない設置では、定期ジョブ「利用終了の完了」は動かず、終了中の項目は残る（F-24）
   - 復旧の後: 名簿の状態を直す対象は、[../domains/workspace.md](../domains/workspace.md) の「WorkspaceDirectoryEntry」の `statusFor` の表が定める。`provisioning` / なしの項目は、設置が `operating` になった後も準備中のまま残り、運営者が、作成の続きを行うか、利用終了を実行する。終了中の項目は、設置が `operating` になった後に、定期ジョブ「利用終了の完了」が、開始から進めて完了させる（F-24）。利用再開前の処理が所有者の指定を `vacant` にしたワークスペースと、開設済みにしたワークスペースは、所有者がいないワークスペースとして残る。出る遷移は、終端の異常の、所有者がいないワークスペースのとおり（F-11、F-22）
+  - 置き換えの完了より前に始まった利用終了の完了: 置き換えの完了の後の段を確定しない（`ConflictError`、理由 `RESTORE_IN_PROGRESS`。[../domains/installation.md](../domains/installation.md) の「BackupStore」の「復旧の前から続く利用終了の完了」）。名簿の項目と区画は復旧の後のデータのまま残る。終了中の項目の回復の主体は、利用の再開の後の定期ジョブ「利用終了の完了」で、開始から進める（F-24）
 
 ### F-24 設置
 
@@ -967,7 +968,7 @@
 | `restoring` → `restore_failed` | 主体は無い。結果が分からないまま止まった復旧で、`Recovery.isOccupied` が現在時刻から求める（占有の期限の経過） |
 | `restore_failed` → `restoring` | 「バックアップから設置全体を復旧する（`restoreInstallation`）」（Installation）。復旧の始め直し |
 | `awaiting_resume`（データの版が違う）↔ `awaiting_resume`（データの版が合う） | ホスティング運営者（運用手順）。実行中の CMS の版を入れ替える |
-| `awaiting_resume`（データの版が合う。残件数が 1 以上）→ 同じ状態（残件数が減る） | 「利用を再開する（`resumeInstallation`）」（Installation）。利用再開前の確認の内容を示して確認を求め、確認を受けた実行が、各ドメインの「利用再開前の処理」を呼ぶ。処理が変える状態の遷移は、各フローが持つ（F-01、F-02、F-03、F-04、F-18、F-22、F-23、F-25） |
+| `awaiting_resume`（データの版が合う。残件数が 1 以上）→ 同じ状態（残件数が減る） | 「利用を再開する（`resumeInstallation`）」（Installation）。処理が変える状態の遷移は、各フローが持つ（F-01、F-02、F-03、F-04、F-18、F-22、F-23、F-25） |
 | `awaiting_resume`（データの版が合う。残件数が 0）→ `operating` | 「利用を再開する（`resumeInstallation`）」（Installation）。同じ実行が、処理の後に、復旧の記録を消す。再開を受け付ける設置は [../domains/installation.md](../domains/installation.md) の「設置の状態」の `admit`、再開の可否は同じ文書の「Recovery」の `assertResumable` が定める |
 | 任意の状態 → `uninitialized`（`leftover` が無い） | ホスティング運営者（運用手順）。終了手順に沿って、保存先を空にし、復旧の記録を消去する。始め直す設置は、ここから起動する |
 | `awaiting_resume` → `uninitialized`（`leftover` がある） | ホスティング運営者（運用手順）。完了した復旧の記録を消さずに、保存先を空にする |
@@ -999,6 +1000,7 @@
   - 開始の保存の前に終わった復旧は、復旧の記録と設置のデータを変えない。開始の保存の後に止まった復旧が残す状態は、終端の異常のとおりで、回復の主体は、ホスティング運営者が始め直す復旧。やり直しの単位は復旧の全体。止まった場面ごとに残る状態は、[../testcases/installation/restoreInstallation.md](../testcases/installation/restoreInstallation.md)、置き換えの契約と占有は、[../domains/installation.md](../domains/installation.md) の「BackupStore」と「Recovery」が定める
   - 復旧の後に残る、設置の区画とワークスペースの区画の食い違いの種類と、直す主体は、[../domains/index.md](../domains/index.md) の「手順ごとの規則」が定める（F-15、F-22、F-23）
   - 復旧の前から続く手順の後の段が、置き換えの完了の後に確定して残す食い違いと、直す主体は、[../domains/installation.md](../domains/installation.md) の「BackupStore」が定める（F-15、F-22）
+  - 置き換えの完了より前に始まった利用終了の完了の手順は、置き換えの完了の後の段を確定しない（`ConflictError`、理由 `RESTORE_IN_PROGRESS`）。規則は [../domains/installation.md](../domains/installation.md) の「BackupStore」の「復旧の前から続く利用終了の完了」が定める。残る名簿の項目から出る遷移は F-23 が持つ
   - 利用の再開の実行で確定しなかった対象と、その実行が読まなかった対象は、残件数に残り、設置は `awaiting_resume` のまま残る。確定した処理の結果は残る。回復の主体は、ホスティング運営者が実行し直す再開で、残りだけを行う。実行し直しても残件数が減らない設置から出る遷移は、保存先の障害の解消と、復旧のやり直し。一回の実行が読む対象の範囲は、各ドメインの「利用再開前の処理」が定める（F-04）
   - 復旧の記録の競合で確定しなかった利用の再開は、復旧の記録を変えない。設置は、先に確定した操作が残した状態（並行した復旧の開始が先なら `restoring`）になり、出る遷移は、その状態の経路のとおり
   - 再開の後に残る名簿の項目（終了中の項目、準備中の項目）と、所有者がいないワークスペースから出る遷移は、F-23 が持つ
@@ -1030,5 +1032,5 @@
 - **失敗時の扱い**
   - 受け付けなかった対処の記録と、確定しなかった対処の記録は、どの対象も変えず、メンバーがやり直す。受け付ける条件と結果は、[../domains/form.md](../domains/form.md) の「対処の記録」と [../domains/webhook.md](../domains/webhook.md) の「DeliveryBatch」が定める
   - 通知を作る前のイベントの配送の失敗（隔離された `content.publication_changed`）は、通知と送信が無いので、対処の状態を持たない。ホスティング運営者の状態確認が担う（F-05）
-  - 利用終了の途中のワークスペース: 区画が `closing` になった後、対処の状態はその時点の状態で残る。出る遷移は、フォームの通知では、区画の消去（F-23）と、回答の削除（定期ジョブ「回答の自動整理」と、復旧の後の利用再開前の処理による、保持期限切れの回答の削除。F-18）。表示アプリへの通知では、区画の消去（F-23）だけ
+  - 利用終了の途中のワークスペース: 区画が `closing` になった後、対処の状態はその時点の状態で残る。出る遷移は、フォームの通知では、区画の消去（F-23）と、回答の削除（定期ジョブ「回答の自動整理」と、復旧の後の利用再開前の処理による、保持期間を過ぎた回答の削除。F-18）。表示アプリへの通知では、区画の消去（F-23）だけ
   - 復旧の後: 「利用を再開する（`resumeInstallation`）」（Installation）が `failed` にしたフォームの通知は、経路の（対処の状態なし）→ `unhandled` をたどる（F-04）。表示アプリへの通知の対処の状態は、復旧点のまま残る（F-05）

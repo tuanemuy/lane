@@ -18,3 +18,4 @@
 | TC-token-authenticateToken-27 | 利用量の制限を持つブラウザ用トークン。期間の中の利用が上限に達している | トークンの値を示して確かめる | `RateLimitedError`（`TOKEN_USAGE_LIMITED`）。`retryAt` を示す。利用も最終利用日時も記録しない |
 | TC-token-authenticateToken-28 | 利用量の制限を持つブラウザ用トークンで確かめた要求。続く操作が、操作ごとの認可で拒否される、または反映されない | 確かめた後に、操作が失敗する | 最終利用日時と利用の記録は残る |
 | TC-token-authenticateToken-29 | 失効から `OneTimeValueRetention.ms` を過ぎた、手動発行のトークンと、初期構成で宣言したトークン。定期ジョブが削除したかどうかによらない | それぞれの値を示して確かめる | どちらも `UnauthenticatedError`（`TOKEN_UNKNOWN`）。`TOKEN_REVOKED` にしない |
+| TC-token-authenticateToken-30 | ワークスペース W で手動発行した `active` のサーバー用トークン。最終利用日時は要求の時刻の 30 秒前 | トークンの値を示して確かめる | `Actor` の `appToken` と、発行元のワークスペース W を返す。最終利用日時を変えない |

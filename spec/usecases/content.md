@@ -304,7 +304,7 @@
 
 ごみ箱のコンテンツを、通常の管理対象へ戻す。
 
-- **シナリオ**: PUB-06、EDIT-16、APP-09
+- **シナリオ**: PUB-06、EDIT-03、EDIT-16、APP-09
 - **認可**: メンバー、トークン。削除権限（`content:delete`）。トークン: `content_manage`
 - **入力**: コンテンツID
 - **出力**: 復元したコンテンツ（`version`、公開状態、下書きの入力エラー）
@@ -321,8 +321,8 @@
 - **シナリオ**: PUB-07、EDIT-04
 - **認可**: メンバー。トークン: 不可
 - **入力**: 対象のコンテンツID の列。通常の管理対象とごみ箱の両方を含められる。対象に加える履歴の版（`AddedRevisions`）
-- **出力**: 対象ごとの `version`・置き場所・公開状態、削除を妨げる参照（対象、参照元、参照している内容の種類（公開内容・下書き・履歴の版。履歴の版ではその ID）、参照元の置き場所（通常・ごみ箱））、保護する参照でない参照だけで参照している参照元。対象に加えた版については、加えた版の全体を渡した「履歴の版の削除の確認を求める」と同じ内容。ただし、残る使用・参照の持ち主から、完全削除の対象のコンテンツの公開内容・下書き・版を除く。公開中の対象については「公開取り消しの確認を求める」と同じ内容。加わる権限（`ContentPermissions.additional`）と、実行者に不足する権限
-- **使用するドメインの振る舞い・ポート**: 「読み取り」「検証に渡す事実」。`ContentPermissions.additional`（`purged`）、`BatchTargets.create`（コンテンツ）、`AddedRevisions.of`、`ContentRepository.findByIds`、「履歴の版の明示的な削除」の版の読み方、`ContentReferenceQuery.findInbound`（`holders` は `published`、`draft`、`revision`）、`PublicationRules.checkPurge`（`removedRevisions` は[../domains/content.md](../domains/content.md) の「公開取り消し・ごみ箱・完全削除の参照の条件」の `removedRevisions`）、`PublicationRules.checkWithdraw`
+- **出力**: 対象ごとの `version`・置き場所・公開状態、削除を妨げる参照（対象、参照元、参照している内容の種類（公開内容・下書き・履歴の版。履歴の版ではその ID）、参照元の置き場所（通常・ごみ箱））、保護する参照でない参照だけで参照している参照元。公開のまま残るメディア（ごみ箱・未公開のものを含む対象のコンテンツの、公開内容・下書き・版が使用する公開のメディア）。対象に加えた版については、加えた版の全体を渡した「履歴の版の削除の確認を求める」と同じ内容。公開中の対象については「公開取り消しの確認を求める」と同じ内容。加わる権限（`ContentPermissions.additional`）と、実行者に不足する権限
+- **使用するドメインの振る舞い・ポート**: 「読み取り」「検証に渡す事実」。`ContentPermissions.additional`（`purged`）、`BatchTargets.create`（コンテンツ）、`AddedRevisions.of`、`ContentRepository.findByIds`、「履歴の版の明示的な削除」の版の読み方、`ContentReferenceQuery.findInbound`（`holders` は `published`、`draft`、`revision`）、`PublicationRules.checkPurge`（`removedRevisions` は[../domains/content.md](../domains/content.md) の「公開取り消し・ごみ箱・完全削除の参照の条件」の `removedRevisions`）、`PublicationRules.checkWithdraw`、`RemainingHolders.of`（`removal` の `contents` は対象、`revisions` は加えた版の全体）、`RevisionRepository.findTargetsByContents`、`RevisionRepository.findByIds`、`ContentReferences.mediaIds`、`MediaRepository.findByIds`（Media）、`Media.isPublic`（Media）
 - **トランザクション境界**: UnitOfWork は不要。書き込みがない
 
 ### コンテンツを完全削除する（`purgeContent`）
@@ -364,7 +364,7 @@
 - **シナリオ**: EDIT-13、EDIT-17、PUB-06
 - **認可**: メンバー。トークン: 不可
 - **入力**: コンテンツID、ページ
-- **出力**: 版の一覧と総件数、履歴を保持する日数。一覧の一件は、値を除く版（`Revision`）。実行者の名称は、版の `retired.by` の `Performer` が持つ
+- **出力**: 版の一覧と総件数、履歴を保持する日数。一覧の一件は、値を除く版（`Revision`）。実行者の名称は、版の `retired.by` の `Performer` が持つ。現在の公開内容と下書きのそれぞれの `produced`（無い内容は、無いこと）
 - **使用するドメインの振る舞い・ポート**: 「読み取り」。`ContentRepository.findById`、`RevisionRepository.findPage`、`ContentRetentionPolicyRepository.find`
 - **トランザクション境界**: UnitOfWork は不要。書き込みがない
 
@@ -423,7 +423,7 @@
 - **認可**: メンバー。トークン: 不可
 - **入力**: 版の ID の列（複数のコンテンツの版を含められる）
 - **出力**: 対象の版ごとに「履歴を一覧する」の一件と同じ内容、対象の版が使用するメディアと、保護する参照で参照するコンテンツ、それぞれが削除の後も使用・参照されるかと、残る使用・参照の持ち主
-- **使用するドメインの振る舞い・ポート**: 「読み取り」「検証に渡す事実」。`BatchTargets.create`（版の ID）、「履歴の版の明示的な削除」の版の読み方、`ContentReferences.mediaIds`、`ContentReferences.contentIds`、`MediaUsageRepository.findPageByMedia`（Media）、`BodyHolder.parse`、`ContentReferenceQuery.findInbound`（`holders` はすべての種類、`strengths` は保護する参照の `strength`）。残る使用・参照の持ち主は、読んだ持ち主のうち、対象の版のどれでもない持ち主
+- **使用するドメインの振る舞い・ポート**: 「読み取り」「検証に渡す事実」。`BatchTargets.create`（版の ID）、「履歴の版の明示的な削除」の版の読み方、`ContentReferences.mediaIds`、`ContentReferences.contentIds`、`MediaUsageRepository.findPageByMedia`（Media）、`BodyHolder.parse`、`ContentReferenceQuery.findInbound`（`holders` はすべての種類、`strengths` は保護する参照の `strength`）、`RemainingHolders.of`（`removal` の `contents` は空、`revisions` は対象の版）
 - **トランザクション境界**: UnitOfWork は不要。書き込みがない
 
 ### 履歴の版を削除する（`deleteRevisions`）

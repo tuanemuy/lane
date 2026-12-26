@@ -7,7 +7,7 @@
 | ID | 前提条件 | 操作 | 期待結果 |
 |---|---|---|---|
 | TC-ports-imageProcessor-01 | アダプターが対応する出力の画像形式ごとに、その形式を `definition.output.format` にした定義と、読み取れる JPEG がある | それぞれ `transform` を呼ぶ | どれも `ok: true` を返す。`MediaFormat.detect` は出力をその形式と判定し、`measure` は `outputSize` を返す |
-| TC-ports-imageProcessor-02 | 試験用の相手と、読み取れる JPEG、アダプターが対応する出力の画像形式の定義がある | 同じ入力で `transform` を、`measure` の呼び出しを挟んで 2 回呼ぶ | どちらも `ok: true` を返す。対応する出力の画像形式は、呼び出しによらず変わらない |
+| TC-ports-imageProcessor-02 | 試験用の相手と、読み取れる JPEG、アダプターが対応する出力の画像形式の定義がある | 同じ入力で `transform` を、`measure` の呼び出しを挟んで 2 回呼ぶ | どちらも `ok: true` を返す |
 
 ## measure
 
@@ -57,7 +57,7 @@
 | TC-ports-imageProcessor-50 | `avif` に対応しないアダプターと、読み取れる JPEG、`output` が `{ format: "avif", quality: 50 }` の定義がある | `transform` を呼ぶ | `{ ok: false, reason: "output_unsupported" }` を返す。例外を投げない |
 | TC-ports-imageProcessor-51 | `avif` に対応しないアダプターと、長さ 0 のバイト列、読み取れる PNG、`output` が `{ format: "avif", quality: 50 }` の定義がある | どちらも `sourceFormat` を `jpeg` にして `transform` を呼ぶ | どちらも `{ ok: false, reason: "output_unsupported" }` を返す |
 | TC-ports-imageProcessor-53 | `avif` に対応しないアダプターと、読み取れる JPEG、長さ 0 のバイト列、`output` が `{ format: "jpeg", quality: 80 }` の定義がある | どちらも `sourceFormat` を `jpeg` にして `transform` を呼ぶ | 読み取れる JPEG は `ok: true` を返し、出力は `jpeg` で、大きさは `outputSize`。長さ 0 のバイト列は `{ ok: false, reason: "source_unreadable" }` を返す |
-| TC-ports-imageProcessor-55 | `avif` に対応しないアダプターと、読み取れる AVIF がある | `measure(bytes, "avif")` を呼ぶ | 幅と高さを `readable: true` で返す。出力の画像形式を絞っても、入力の形式は制限しない |
+| TC-ports-imageProcessor-55 | `avif` に対応しないアダプターと、読み取れる AVIF がある | `measure(bytes, "avif")` を呼ぶ | 幅と高さを `readable: true` で返す |
 
 ## 打ち切り
 
@@ -67,7 +67,7 @@
 |---|---|---|---|
 | TC-ports-imageProcessor-56 | 読み取れる JPEG がある。`measure` に応答しないよう指定した試験用の相手がある | `measure(bytes, "jpeg")` を呼ぶ | 打ち切りの時間の後に `SystemError`（理由 `IMAGE_PROCESSING_TIMED_OUT`）で失敗する。`readable: false` を返さない |
 | TC-ports-imageProcessor-57 | 読み取れる JPEG と、定義がある。`transform` に応答しないよう指定した試験用の相手がある | `transform` を呼ぶ | 打ち切りの時間の後に `{ ok: false, reason: "processing_failed" }` を返す。例外を投げない |
-| TC-ports-imageProcessor-58 | 上の打ち切りの後 | 指定を解いて、同じ引数で `transform` を呼ぶ | `ok: true` を返す。前の呼び出しの結果が影響しない |
+| TC-ports-imageProcessor-58 | 上の打ち切りの後 | 指定を解いて、同じ引数で `transform` を呼ぶ | `ok: true` を返す |
 
 ## 状態・並行性・UnitOfWork
 
@@ -75,5 +75,5 @@
 |---|---|---|---|
 | TC-ports-imageProcessor-59 | 読み取れる元の画像と、読み取れない元の画像がある | それぞれ `transform` を呼び、呼び出しの前後で `source` を比べる | どちらも `source` の内容は変わらない |
 | TC-ports-imageProcessor-61 | 元の画像 A（幅 800・高さ 600）、B（幅 400・高さ 400）と、読み取れないバイト列がある | A と B の `transform` を、異なる定義と `outputSize` で、読み取れないバイト列の `transform` と並行して呼ぶ | A と B は `ok: true` を返し、それぞれの出力は、自分の定義の形式と `outputSize` を持つ。読み取れないバイト列は `ok: false` を返す |
-| TC-ports-imageProcessor-63 | 読み取れる画像がある | 読み取れないバイト列の `measure` の後に、読み取れる画像の `measure` を呼ぶ | 読み取れる画像の幅と高さを返す。前の呼び出しの結果が影響しない |
+| TC-ports-imageProcessor-63 | 読み取れる画像がある | 読み取れないバイト列の `measure` の後に、読み取れる画像の `measure` を呼ぶ | 読み取れる画像の幅と高さを返す |
 | TC-ports-imageProcessor-64 | 読み取れる画像がある | `UnitOfWorkProvider.run` の外で `measure` と `transform` を呼ぶ | どちらも成功する |

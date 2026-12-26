@@ -54,7 +54,7 @@
 | 通知定義の参照の不整合の有無 | `notification:manage` または `intake:manage` |
 | 受付状態、回答の保持方針、有効な通知先の件数、受付を有効にするのに足りないもの | `intake:manage` |
 | 通知の状態、通知の回、受付時の通知対象、宛先ごとの送信の状態と失敗の理由、通知の送信結果、未送信の内訳、送信失敗の通知の対処の状態。通知の条件での絞り込み | `notification:manage` |
-| 受付時のフォーム（`Submission.form`）、入力内容、問い合わせ対象の送信時の情報と、そのコンテンツの現在の置き場所、一覧表示用の項目の値。検索 | `submission:read` |
+| 受付時のフォームの項目と選択肢（`Submission.form.fields`）、入力内容、問い合わせ対象の送信時の情報と、そのコンテンツの現在の置き場所、一覧表示用の項目の値。検索 | `submission:read` |
 
 ### 通知の送信結果
 
@@ -64,11 +64,11 @@
 
 「回答の通知を送る」と「止まった通知を検出する」が使う手続き。入力は `WorkspaceId`、`SubmissionId`、始める回（`NotificationAttempt`）。出力は `send` / `record` / `ignore` のどれか。判定は、[domains/form.md](../domains/form.md) の「通知の送信」（`SubmissionNotification.start`、`complete`）の結果の名前で指す。
 
-- **使用するドメインの振る舞い・ポート**: `WorkspaceDirectory.findById`、`WorkspaceRepository.find`、`WorkspaceAvailability.of`（Workspace）、`SubmissionNotificationRepository.findById`、`SubmissionRepository.findById`、`FormSettingsRepository.findById`、`Clock.now`、`SubmissionNotification.start`、`SubmissionNotificationRepository.save`、`MailConnectionRepository.find`、`Submission.outgoingMail`、`MailSender.send`、`SubmissionNotification.complete`
+- **使用するドメインの振る舞い・ポート**: `WorkspaceDirectory.findById`、`WorkspaceRepository.find`、`WorkspaceAvailability.of`（Workspace）、`SubmissionNotificationRepository.findById`、`SubmissionRepository.findById`、`FormSettingsRepository.findById`、`Clock.now`、`SubmissionNotification.start`、`SubmissionNotificationRepository.save`、`MailConnectionRepository.find`、`MailSender.settingRule`、`MailConnection.isUsable`、`Submission.outgoingMail`、`MailSender.send`、`SubmissionNotification.complete`
 - **トランザクション境界**: 二つの UnitOfWork と、その間の送信に分ける。どちらの UnitOfWork も、条件は `active` で、`submissionNotificationRepository` を書く。回答を書かない
   - ワークスペースが利用できるかどうかは、UnitOfWork を開く前に読んだ名簿の項目（`PartitionReader.installation()` の `WorkspaceDirectory.findById`）と、一つ目の UnitOfWork で読んだ `Workspace` から、`WorkspaceAvailability.of` で求める
   - 一つ目の UnitOfWork は、`Workspace`、通知、回答、回答のフォームの運用設定を読み、`start` を呼んで、`record` と `send` の結果の通知を保存する
-  - UnitOfWork の外の送信は、`send` の結果の通知の確定の後に行う。その時点の `MailConnection` を読み、`Submission.outgoingMail` で作ったメールを、`MailSender.send` で、`start` が返した `recipients` へ送る
+  - UnitOfWork の外の送信は、`send` の結果の通知の確定の後に行う。その時点の `MailConnection` を読み、`MailConnection.isUsable` で確かめる。送る場合は、`Submission.outgoingMail` で作ったメールを、`MailSender.send` で、`start` が返した `recipients` へ送る。使えない接続設定のときに `complete` へ渡す結果は、[domains/form.md](../domains/form.md) の「通知の送信」が定める
   - 二つ目の UnitOfWork は、通知を読み直し、始めた回と `MailSender.send` の結果を `complete` に渡して、`recorded` が真の結果の通知を保存する
   - 途中で止まったときに残る状態とその後の扱いは、[../testcases/form/sendSubmissionNotification.md](../testcases/form/sendSubmissionNotification.md) と [../testcases/form/detectStalledNotifications.md](../testcases/form/detectStalledNotifications.md) が定める
 
@@ -81,8 +81,8 @@
 - **シナリオ**: FORM-01
 - **認可**: 実行者は `member`。`notification:manage`
 - **入力**: なし
-- **出力**: `MailConnectionView`、または未登録
-- **使用するドメインの振る舞い・ポート**: `MailConnectionRepository.find`、`MailConnection.view`
+- **出力**: `MailConnectionView` と、使えない接続設定かどうか（再登録が要るか）。または未登録
+- **使用するドメインの振る舞い・ポート**: `MailConnectionRepository.find`、`MailConnection.view`、`MailSender.settingRule`、`MailConnection.isUsable`
 - **トランザクション境界**: UnitOfWork 不要。書き込みがない
 
 ### 送信接続設定を登録する（`registerMailConnection`）
@@ -94,7 +94,7 @@
 - **操作履歴**: `mail_connection.changed`
 - **入力**: `MailConnectionInput`
 - **出力**: `MailConnectionView`
-- **使用するドメインの振る舞い・ポート**: `MailSender.settingRule`、`MailConnectionInput.validate`（`{ kind: "register" }`。規則を渡す）、`Confidential.reveal`、`SecretCipher.protect`、`ProtectedMailSecret.create`、`MailConnectionRepository.find`、`MailConnection.register`（読んだ登録済みの設定を `current` に渡す）、`MailConnectionRepository.insert`、`MailConnection.view`
+- **使用するドメインの振る舞い・ポート**: `MailSender.settingRule`、`MailConnectionInput.validate`（`{ kind: "register" }`。規則を渡す）、`Confidential.reveal`、`SecretCipher.protect`、`ProtectedMailSecret.create`、`MailConnectionRepository.find`、`Clock.now`、`MailConnection.register`（読んだ登録済みの設定を `current` に渡す）、`MailConnectionRepository.insert`、`MailConnection.view`
 - **トランザクション境界**: UnitOfWork 必要。条件は `active`。`mailConnectionRepository` と `auditLogRepository` を使う。`insert` と操作履歴の追記を一つの UnitOfWork で確定する。入力の検証と認証情報の保護は、UnitOfWork の前に行う
 
 ### 送信接続設定を更新する（`updateMailConnection`）
@@ -106,7 +106,7 @@
 - **操作履歴**: `mail_connection.changed`
 - **入力**: `MailConnectionInput`。`credentials` の `null` は、入力しなかったことを表す
 - **出力**: `MailConnectionView`
-- **使用するドメインの振る舞い・ポート**: `MailConnectionRepository.find`、`MailSender.settingRule`、`MailConnectionInput.validate`（UnitOfWork の前に読んだ設定を `current` にした `update`。規則を渡す）、`Confidential.reveal`、`SecretCipher.protect`、`ProtectedMailSecret.create`、`MailConnection.update`、`MailConnectionRepository.save`、`MailConnection.view`
+- **使用するドメインの振る舞い・ポート**: `MailConnectionRepository.find`、`MailSender.settingRule`、`MailConnectionInput.validate`（UnitOfWork の前に読んだ設定を `current` にした `update`。規則を渡す）、`Confidential.reveal`、`SecretCipher.protect`、`ProtectedMailSecret.create`、`Clock.now`、`MailConnection.update`、`MailConnectionRepository.save`、`MailConnection.view`
 - **トランザクション境界**: UnitOfWork 必要。条件は `active`。`mailConnectionRepository` と `auditLogRepository` を使う。`save` と操作履歴の追記を一つの UnitOfWork で確定する。入力の検証と認証情報の保護は、UnitOfWork の前に、`PartitionReader` で読んだ設定で行う。UnitOfWork の中で設定を読み直して `update` に渡す
 
 ### 送信接続設定の動作を確認する（`testMailConnection`）
@@ -117,7 +117,7 @@
 - **認可**: 実行者は `member`。`notification:manage`
 - **入力**: `MailConnectionInput`、試験メールの宛先。`credentials` が `null` の入力は、登録済みの認証情報を使う
 - **出力**: `RecipientResult`（`accepted`、または `failed` と `DeliveryFailureReason`）
-- **使用するドメインの振る舞い・ポート**: `MailConnectionRepository.find`、`MailSender.settingRule`、`MailConnectionInput.validate`（未登録なら `{ kind: "register" }`、登録済みなら、読んだ設定を `current` にした `update`。規則を渡す）、`RecipientAddressInput.validate`、`Confidential.reveal`、`SecretCipher.protect`、`ProtectedMailSecret.create`、`MailConnection.register`（`current` は `null`）または `MailConnection.update`（どちらも結果を保存しない）、`MailConnection.testMail`、`MailSender.send`
+- **使用するドメインの振る舞い・ポート**: `MailConnectionRepository.find`、`MailSender.settingRule`、`MailConnectionInput.validate`（未登録なら `{ kind: "register" }`、登録済みなら、読んだ設定を `current` にした `update`。規則を渡す）、`RecipientAddressInput.validate`、`Confidential.reveal`、`SecretCipher.protect`、`ProtectedMailSecret.create`、`Clock.now`、`MailConnection.register`（`current` は `null`）または `MailConnection.update`（どちらも結果を保存しない）、`MailConnection.testMail`、`MailSender.send`
 - **トランザクション境界**: UnitOfWork 不要。書き込みがない
 
 ### 送信接続設定の更新が影響するフォームを一覧する（`listFormsAffectedByMailConnection`）
@@ -152,7 +152,7 @@
 - **認可**: 実行者は `member`。`notification:manage` または `intake:manage`
 - **入力**: `FormId`
 - **出力**: フォーム一つの運用設定
-- **使用するドメインの振る舞い・ポート**: `WorkspaceSchemaRepository.find`、`FormSettingsRepository.findById`、`MailConnectionRepository.find`、`FormSettings.enabledRecipients`、`FormSettings.missingForReception`、`FormSettings.referenceIssues`、`ReceivedForm.of`、`NotificationTemplate.usagesOf`、`TemplateText.format`
+- **使用するドメインの振る舞い・ポート**: `WorkspaceSchemaRepository.find`、`FormSettingsRepository.findById`、`MailConnectionRepository.find`、`MailSender.settingRule`、`MailConnection.isUsable`、`FormSettings.enabledRecipients`、`FormSettings.missingForReception`、`FormSettings.referenceIssues`、`ReceivedForm.of`、`NotificationTemplate.usagesOf`、`TemplateText.format`
 - **トランザクション境界**: UnitOfWork 不要。書き込みがない
 
 ### 通知先を追加する（`addRecipient`）
@@ -164,7 +164,7 @@
 - **操作履歴**: `form.recipients_changed`
 - **入力**: `FormId`、メールアドレス
 - **出力**: 変更後の通知先
-- **使用するドメインの振る舞い・ポート**: `RecipientAddressInput.validate`、`FormSettingsRepository.findById`、`WorkspaceSchemaRepository.find`、`FormSettings.addRecipient`、`FormSettingsRepository.save`
+- **使用するドメインの振る舞い・ポート**: `RecipientAddressInput.validate`、`FormSettingsRepository.findById`、`WorkspaceSchemaRepository.find`、`Clock.now`、`FormSettings.addRecipient`、`FormSettingsRepository.save`
 - **トランザクション境界**: UnitOfWork 必要。条件は `active`。`formSettingsRepository` と `auditLogRepository` を使う。`save` と操作履歴の追記を一つの UnitOfWork で確定する
 
 ### 通知先のメールアドレスを修正する（`changeRecipientAddress`）
@@ -176,7 +176,7 @@
 - **操作履歴**: `form.recipients_changed`
 - **入力**: `FormId`、修正前のメールアドレス、修正後のメールアドレス
 - **出力**: 変更後の通知先
-- **使用するドメインの振る舞い・ポート**: `RecipientAddressInput.validate`、`FormSettingsRepository.findById`、`WorkspaceSchemaRepository.find`、`FormSettings.changeRecipientAddress`、`FormSettingsRepository.save`
+- **使用するドメインの振る舞い・ポート**: `RecipientAddressInput.validate`、`FormSettingsRepository.findById`、`WorkspaceSchemaRepository.find`、`Clock.now`、`FormSettings.changeRecipientAddress`、`FormSettingsRepository.save`
 - **トランザクション境界**: 「通知先を追加する」と同じ
 
 ### 通知先を有効・無効にする（`setRecipientEnabled`）
@@ -188,7 +188,7 @@
 - **操作履歴**: `form.recipients_changed`
 - **入力**: `FormId`、メールアドレス、有効か無効か
 - **出力**: 変更後の通知先
-- **使用するドメインの振る舞い・ポート**: `RecipientAddressInput.validate`、`FormSettingsRepository.findById`、`WorkspaceSchemaRepository.find`、`FormSettings.setRecipientEnabled`、`FormSettingsRepository.save`
+- **使用するドメインの振る舞い・ポート**: `RecipientAddressInput.validate`、`FormSettingsRepository.findById`、`WorkspaceSchemaRepository.find`、`Clock.now`、`FormSettings.setRecipientEnabled`、`FormSettingsRepository.save`
 - **トランザクション境界**: 「通知先を追加する」と同じ
 
 ### 通知先を削除する（`removeRecipient`）
@@ -200,7 +200,7 @@
 - **操作履歴**: `form.recipients_changed`
 - **入力**: `FormId`、メールアドレス
 - **出力**: 変更後の通知先
-- **使用するドメインの振る舞い・ポート**: `RecipientAddressInput.validate`、`FormSettingsRepository.findById`、`WorkspaceSchemaRepository.find`、`FormSettings.removeRecipient`、`FormSettingsRepository.save`
+- **使用するドメインの振る舞い・ポート**: `RecipientAddressInput.validate`、`FormSettingsRepository.findById`、`WorkspaceSchemaRepository.find`、`Clock.now`、`FormSettings.removeRecipient`、`FormSettingsRepository.save`
 - **トランザクション境界**: 「通知先を追加する」と同じ
 
 ### 通知定義を変更する（`changeNotificationTemplate`）
@@ -212,7 +212,7 @@
 - **操作履歴**: `form.notification_definition_changed`
 - **入力**: `FormId`、`NotificationTemplateInput`
 - **出力**: 変更後の通知定義
-- **使用するドメインの振る舞い・ポート**: `NotificationTemplateInput.validate`、`FormSettingsRepository.findById`、`WorkspaceSchemaRepository.find`、`FormSettings.requireActive`、`FormSettings.changeNotification`、`FormSettingsRepository.save`
+- **使用するドメインの振る舞い・ポート**: `NotificationTemplateInput.validate`、`FormSettingsRepository.findById`、`WorkspaceSchemaRepository.find`、`FormSettings.requireActive`、`Clock.now`、`FormSettings.changeNotification`、`FormSettingsRepository.save`
 - **トランザクション境界**: UnitOfWork 必要。条件は `schemaVersion`（参照の検証に使った `WorkspaceSchema` のスキーマの版）。`formSettingsRepository` と `auditLogRepository` を使う。`save` と操作履歴の追記を一つの UnitOfWork で確定する
 
 ### 通知定義を入力例で描画する（`previewNotificationTemplate`）
@@ -245,7 +245,7 @@
 - **認可**: 実行者は `member`。`intake:manage`
 - **入力**: `FormId`
 - **出力**: 現在の受付状態
-- **使用するドメインの振る舞い・ポート**: `FormSettingsRepository.findById`、`MailConnectionRepository.find`、`FormSettings.requireActive`、`FormSettings.open`、`FormSettingsRepository.save`
+- **使用するドメインの振る舞い・ポート**: `FormSettingsRepository.findById`、`MailConnectionRepository.find`、`MailSender.settingRule`、`MailConnection.isUsable`、`FormSettings.requireActive`、`Clock.now`、`FormSettings.open`、`FormSettingsRepository.save`
 - **トランザクション境界**: UnitOfWork 必要。条件は `active`。`formSettingsRepository` と `mailConnectionRepository`（読み取り）を使う。`FormSettings.open` が `changed` を返した設定の `save` を確定する
 
 ### フォームの受付を停止する（`closeReception`）
@@ -256,7 +256,7 @@
 - **認可**: 実行者は `member`。`intake:manage`
 - **入力**: `FormId`
 - **出力**: 現在の受付状態
-- **使用するドメインの振る舞い・ポート**: `FormSettingsRepository.findById`、`FormSettings.requireActive`、`FormSettings.close`、`FormSettingsRepository.save`
+- **使用するドメインの振る舞い・ポート**: `FormSettingsRepository.findById`、`FormSettings.requireActive`、`Clock.now`、`FormSettings.close`、`FormSettingsRepository.save`
 - **トランザクション境界**: UnitOfWork 必要。条件は `active`。`formSettingsRepository` を使う。`FormSettings.close` が `changed` を返した設定の `save` を確定する
 
 ### 回答の保持方針を変更する（`changeRetentionPolicy`）
@@ -268,7 +268,7 @@
 - **操作履歴**: `form.retention_policy_changed`
 - **入力**: `FormId`、保持する日数
 - **出力**: 変更後の保持方針
-- **使用するドメインの振る舞い・ポート**: `RetentionInput.validate`、`FormSettingsRepository.findById`、`WorkspaceSchemaRepository.find`、`FormSettings.requireActive`、`FormSettings.changeRetention`、`FormSettingsRepository.save`
+- **使用するドメインの振る舞い・ポート**: `RetentionInput.validate`、`FormSettingsRepository.findById`、`WorkspaceSchemaRepository.find`、`FormSettings.requireActive`、`Clock.now`、`FormSettings.changeRetention`、`FormSettingsRepository.save`
 - **トランザクション境界**: UnitOfWork 必要。条件は `active`。`formSettingsRepository` と `auditLogRepository` を使う。`save` と操作履歴の追記を一つの UnitOfWork で確定する
 
 ### 保持方針の既存の回答への適用を確認する（`previewRetentionApplication`）
@@ -328,7 +328,7 @@
 
 ## 回答と通知の送信結果
 
-回答一件は通知を一つ持つ。回答の一覧と詳細は一組で、入力内容と通知の送信結果を返す。
+回答と通知の対応は、[../domains/form.md](../domains/form.md) の「Submission」の「不変条件」が定める。回答の一覧と詳細は一組で、入力内容と通知の送信結果を返す。
 
 ### 回答の対象のフォームを一覧する（`listSubmissionForms`）
 
@@ -421,9 +421,9 @@
 
 ## 定期ジョブ
 
-### 保持期限を過ぎた回答を自動整理する（`purgeExpiredSubmissions`）
+### 保持期間を過ぎた回答を自動整理する（`purgeExpiredSubmissions`）
 
-対象のワークスペースの、保持期限を過ぎた回答を、その通知とともに削除する。
+対象のワークスペースの、保持期間を過ぎた回答を、その通知とともに削除する。
 
 - **シナリオ**: FORM-06, FORM-11（定期ジョブ「回答の自動整理」）
 - **認可**: 実行者は `system`
@@ -438,7 +438,7 @@
 
 - **シナリオ**: FORM-11（定期ジョブ「回答の自動整理」）
 - **認可**: 実行者は `system`
-- **入力**: `WorkspaceId`。呼び出し側が、「保持期限を過ぎた回答を自動整理する」と同じワークスペースごとに、その呼び出しを終えた後に続けて呼ぶ。先の呼び出しがエラーで終えたワークスペースでも呼ぶ
+- **入力**: `WorkspaceId`。呼び出し側が、「保持期間を過ぎた回答を自動整理する」と同じワークスペースごとに、その呼び出しを終えた後に続けて呼ぶ。先の呼び出しがエラーで終えたワークスペースでも呼ぶ
 - **出力**: そのワークスペースで削除した設定の件数
 - **使用するドメインの振る舞い・ポート**: `FormSettingsRepository.findAll`、`SubmissionNotificationRepository.summarizeByForm`、`FormInventory.disposable`、`FormSettingsRepository.delete`
 - **トランザクション境界**: UnitOfWork 必要。設定ごとに別の UnitOfWork に分ける。どの UnitOfWork も、対象のワークスペースの区画を書き、条件は `none`（対象に、区画が `closing` のワークスペースを含むため）。`formSettingsRepository` を使う

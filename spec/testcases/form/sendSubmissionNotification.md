@@ -32,3 +32,5 @@
 | TC-form-sendSubmissionNotification-25 | `sending` の通知の確定の後、結果の保存の前に、S を「回答を削除する」で削除した | イベントを消費する | 送信は取り消さない。結果を保存せずに終える。S と N は無いまま |
 | TC-form-sendSubmissionNotification-26 | 前の処理が、`sending` の通知の確定の前に中断した（N は `waiting` のまま。メールは送っていない）。`MailSender` は A と B の受理を返す | 同じイベントを再び消費する | `MailSender` を一度呼び、宛先は A と B。N は送信成功になる |
 | TC-form-sendSubmissionNotification-27 | `MailSender` は A と B の受理を返す。`sending` の通知の確定と送信の後、結果を保存する UnitOfWork が通知を読むまでに `SubmissionNotification.stallAfterMs` 以上が過ぎ、定期ジョブ「止まった通知の検出」が N を送信失敗にした | イベントを消費する | エラーにせずに終える。結果を記録せず、N は検出が記録した送信失敗（A と B の結果は `failed`（`unconfirmed`））のまま |
+| TC-form-sendSubmissionNotification-28 | S の受付時の通知定義の件名は、テキストの項目 `title` を参照する。S の `title` の値は、改行を挟んだ「一行目」と「二行目」。`MailSender` は A と B の受理を返す | イベントを消費する | 送るメールの件名の `title` の位置は「一行目 二行目」で、改行を持たない。N は送信成功になる |
+| TC-form-sendSubmissionNotification-29 | 送信接続設定は登録済みだが、使えない接続設定（保存済みの接続条件に、現在の `MailSender` の規則が問題を返す） | イベントを消費する | `MailSender.send` を呼ばない。A と B の結果は `failed`（`connectionUnusable`）になり、N は送信失敗（`failed`、`delivery`）、対処の状態は未対処。S は変わらない |

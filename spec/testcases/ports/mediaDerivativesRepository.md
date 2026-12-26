@@ -44,15 +44,15 @@
 | TC-ports-mediaDerivativesRepository-12 | 派生形式を 1 つ持つ派生形式の記録がある | 空の候補を渡した `applyDefinitions` の結果を `save` し、`findById` を呼ぶ | `states` が空の `entity` を返す |
 | TC-ports-mediaDerivativesRepository-13 | `restarts` が 0 の `generating` の派生形式を持つ派生形式の記録がある | `restartStalled` の結果を `save` し、`findById` を呼ぶ | その派生形式が `generating` で、`restarts` が 1、`requestedAt` が保存した値、`target` と `previous` が前と同じ `entity` を返す |
 | TC-ports-mediaDerivativesRepository-14 | `restarts` が 3 の `generating` の派生形式を持つ派生形式の記録がある | `restartStalled` の結果を `save` し、`findById` を呼ぶ | その派生形式が `failed` で、`failure.reason` が `stalled`、`failedAt`・`target`・`previous` が保存した値の `entity` を返す |
-| TC-ports-mediaDerivativesRepository-15 | 派生形式の記録がある。`findById` で `entity` と v を得ている | 読んだ `entity` をそのまま、v で `save` し、確定の後に `findById` を呼ぶ | 確定する。`findById` は、全フィールドが前と等しい `entity` と、v と等しい `expectedVersion` を返す。値と `version` を変えない |
+| TC-ports-mediaDerivativesRepository-15 | 派生形式の記録がある。`findById` で `entity` と v を得ている | 読んだ `entity` をそのまま、v で `save` し、確定の後に `findById` を呼ぶ | 確定する。`findById` は、全フィールドが前と等しい `entity` と、v と等しい `expectedVersion` を返す |
 | TC-ports-mediaDerivativesRepository-16 | 派生形式の記録がある。`entity` と v を得た後、別の UnitOfWork が、定義を変えた `applyDefinitions` の結果の `save` を確定した | 一つの UnitOfWork で、先に読んだ `entity` をそのまま v で `save` し、`StorageReservationRepository.settle` を呼ぶ | `ConflictError`（`STALE_VERSION`）になる。保管の予約は残る。`findById` は、別の UnitOfWork が保存した値を返す |
 | TC-ports-mediaDerivativesRepository-17 | M の画像と派生形式の記録がある。`entity` と v を得た後、別の UnitOfWork が `MediaRepository.delete(M)` を確定した | 先に読んだ `entity` をそのまま、または変えた値を、v で `save` する | `ConflictError`（`STALE_VERSION`）になる。`findById(M)` は `null` を返す |
 | TC-ports-mediaDerivativesRepository-18 | `failed` の派生形式を持つ派生形式の記録がある | `retry` の結果を `save` し、`findById` を呼ぶ | その派生形式が `generating` で、`restarts` が 0 の `entity` を返す |
 | TC-ports-mediaDerivativesRepository-19 | 派生形式の記録がある。v を得た後、別の UnitOfWork が `save` を確定した | v とともに `save` する | `ConflictError`（`STALE_VERSION`）になる。`findById` は、先に確定した値を返す |
 | TC-ports-mediaDerivativesRepository-20 | `generating` の派生形式を 2 つ持つ派生形式の記録がある。二つの処理が、同じ `expectedVersion` を得た | 並行する二つの UnitOfWork が、一方は 1 つ目の `complete` の結果を、もう一方は 2 つ目の `complete` の結果を `save` する | 一方だけが確定し、もう一方は `ConflictError`（`STALE_VERSION`）になる。`findById` は、確定した側の値を返す |
 | TC-ports-mediaDerivativesRepository-21 | 派生形式の記録を `save` 済み | `findById` で得た新しい `expectedVersion` とともに、次の変更を `save` する | 確定する。`findById` は次の変更の値を返す |
-| TC-ports-mediaDerivativesRepository-22 | M の画像と派生形式の記録がある。二つの処理が、それぞれの `expectedVersion` を得た | 並行する二つの UnitOfWork の、一方が派生形式の記録の `save` を、もう一方が、M の公開使用の記録と `MediaRepository.publishMany([M], t)` を呼ぶ | 両方が確定する。`Media` の保存とは競合しない |
-| TC-ports-mediaDerivativesRepository-23 | M の画像と派生形式の記録、その管理情報がある。二つの処理が、それぞれの `expectedVersion` を得た | 並行する二つの UnitOfWork の、一方が派生形式の記録の `save` を、もう一方が `MediaProfileRepository.save`（`MediaProfile.describe` の結果）を呼ぶ | 両方が確定する。`MediaProfile` の保存とは競合しない |
+| TC-ports-mediaDerivativesRepository-22 | M の画像と派生形式の記録がある。二つの処理が、それぞれの `expectedVersion` を得た | 並行する二つの UnitOfWork の、一方が派生形式の記録の `save` を、もう一方が、M の公開使用の記録と `MediaRepository.publishMany([M], t)` を呼ぶ | 両方が確定する |
+| TC-ports-mediaDerivativesRepository-23 | M の画像と派生形式の記録、その管理情報がある。二つの処理が、それぞれの `expectedVersion` を得た | 並行する二つの UnitOfWork の、一方が派生形式の記録の `save` を、もう一方が `MediaProfileRepository.save`（`MediaProfile.describe` の結果）を呼ぶ | 両方が確定する |
 | TC-ports-mediaDerivativesRepository-25 | M の画像と派生形式の記録がある。v を得た後、`MediaRepository.deleteAll` を確定した | M の派生形式の記録を v とともに `save` する | `ConflictError`（`STALE_VERSION`）になる |
 | TC-ports-mediaDerivativesRepository-26 | M の画像と派生形式の記録がある。それぞれの `expectedVersion` を得た | 並行する二つの UnitOfWork の、一方が派生形式の記録の `save` を、もう一方が `MediaRepository.delete` を呼ぶ | 削除の側は確定する。保存の側は、確定するか、`ConflictError`（`STALE_VERSION`）になるかのどちらか。どちらでも、`findById(M)` は `null` を返す |
 
@@ -63,13 +63,13 @@
 | TC-ports-mediaDerivativesRepository-27 | W に M1、M2、M3 の画像と派生形式の記録がある | `findByIds([M1, M3])` を呼ぶ | M1 と M3 の派生形式の記録の 2 件を返す。順序は問わない |
 | TC-ports-mediaDerivativesRepository-28 | W に M1 の画像と派生形式の記録がある | `findByIds([])` を呼ぶ | 空の列を返す |
 | TC-ports-mediaDerivativesRepository-29 | W に M1 の画像と派生形式の記録がある。M9 のメディアは無い | `findByIds([M1, M9])` を呼ぶ | M1 の 1 件だけを返す |
-| TC-ports-mediaDerivativesRepository-30 | W に、M1 の画像と派生形式の記録、M2 の文書がある | `findByIds([M1, M2])` を呼ぶ | M1 の 1 件だけを返す。文書の ID は結果に含めない |
+| TC-ports-mediaDerivativesRepository-30 | W に、M1 の画像と派生形式の記録、M2 の文書がある | `findByIds([M1, M2])` を呼ぶ | M1 の 1 件だけを返す |
 | TC-ports-mediaDerivativesRepository-31 | W1 の区画に M1、W2 の区画に M2 の画像と派生形式の記録がある | W1 の区画で `findByIds([M1, M2])` を呼ぶ | M1 の 1 件だけを返す |
 | TC-ports-mediaDerivativesRepository-32 | W の区画に何も確定していない | `findByIds([M1])` を呼ぶ | 空の列を返す |
 | TC-ports-mediaDerivativesRepository-33 | W に M1 と M2 の画像と派生形式の記録がある | `findByIds([M1, M1, M2])` を呼ぶ | 2 件を返す。M1 を一度だけ返す |
 | TC-ports-mediaDerivativesRepository-34 | W に画像と派生形式の記録が、上限の件数だけある | その全件の ID を渡して `findByIds` を呼ぶ | 上限の件数を返す |
 | TC-ports-mediaDerivativesRepository-35 | W に画像と派生形式の記録が、上限の件数だけある | その全件の ID に、同じ ID の重複を 1 個加えた上限より 1 個多い数を渡して呼ぶ | 上限の件数を返す |
-| TC-ports-mediaDerivativesRepository-36 | W に画像と派生形式の記録が、上限より 1 件多くある | その全件の ID を渡して `findByIds` を呼ぶ | `SystemError`（`INVALID_QUERY`）を投げる。上限の件数に切り詰めない |
+| TC-ports-mediaDerivativesRepository-36 | W に画像と派生形式の記録が、上限より 1 件多くある | その全件の ID を渡して `findByIds` を呼ぶ | `SystemError`（`INVALID_QUERY`）を投げる |
 | TC-ports-mediaDerivativesRepository-37 | W に、`ready`、`generating`（`previous` あり）、`failed`（`previous` なし）の派生形式を持つ派生形式の記録がある | `findByIds` の結果を `MediaDerivatives.generated` に渡す | `ready` の `current` と、`generating` の `previous` を返す。保存した値に合う |
 
 ## scan
@@ -80,7 +80,7 @@
 | TC-ports-mediaDerivativesRepository-39 | W の区画に何も確定していない | `scan(null, 10)` を呼ぶ | 空の列を返す |
 | TC-ports-mediaDerivativesRepository-40 | W に画像と派生形式の記録が 1 件ある | `scan(null, 10)` を呼ぶ | その 1 件を返す |
 | TC-ports-mediaDerivativesRepository-41 | W に、画像と派生形式の記録が 3 件、文書が 2 件ある | `scan(null, 10)` を呼ぶ | 派生形式の記録の 3 件だけを、`mediaId` のコードポイントの昇順で返す |
-| TC-ports-mediaDerivativesRepository-42 | W に、派生形式の状態が `generating`、`ready`、`failed` の派生形式の記録と、`states` が空の派生形式の記録がある | `scan(null, 10)` を呼ぶ | 4 件とも返す。状態で絞らない |
+| TC-ports-mediaDerivativesRepository-42 | W に、派生形式の状態が `generating`、`ready`、`failed` の派生形式の記録と、`states` が空の派生形式の記録がある | `scan(null, 10)` を呼ぶ | 4 件とも返す |
 | TC-ports-mediaDerivativesRepository-43 | W1 の区画に 2 件、W2 の区画に 3 件の画像と派生形式の記録がある | W1 の区画で `scan(null, 10)` を呼ぶ | W1 の 2 件だけを返す |
 | TC-ports-mediaDerivativesRepository-44 | W に画像と派生形式の記録が 5 件ある。別の前提では 4 件ある | `scan(null, 2)` を呼び、返った最後の `mediaId` を `after` に渡して、返す件数が 2 より少なくなるまで繰り返す | 返す件数は順に 2、2、1（4 件では 2、2、0）。通して `mediaId` の昇順で、全件を重複も欠落も無く返す |
 | TC-ports-mediaDerivativesRepository-46 | W に画像と派生形式の記録が 3 件ある。`mediaId` の昇順で 2 番目を X とする | `scan(X, 10)` を呼ぶ | 3 番目の 1 件だけを返す。X の派生形式の記録は返さない |
@@ -102,19 +102,19 @@
 |---|---|---|---|
 | TC-ports-mediaDerivativesRepository-59 | 派生形式の記録が無い | `findStalled(r4, 10)` を呼ぶ | 空の列を返す |
 | TC-ports-mediaDerivativesRepository-60 | `requestedAt` が r1 の `generating` の派生形式を持つ派生形式の記録が 1 件ある | `findStalled(r2, 10)` を呼ぶ | その 1 件を返す |
-| TC-ports-mediaDerivativesRepository-61 | `requestedAt` が r2 の `generating` の派生形式を持つ派生形式の記録がある | `findStalled(r2, 10)` を呼ぶ | その派生形式の記録を返す。`requestedBefore` と同じ日時を含む |
+| TC-ports-mediaDerivativesRepository-61 | `requestedAt` が r2 の `generating` の派生形式を持つ派生形式の記録がある | `findStalled(r2, 10)` を呼ぶ | その派生形式の記録を返す |
 | TC-ports-mediaDerivativesRepository-62 | `requestedAt` が r3 の `generating` の派生形式を持つ派生形式の記録がある | `findStalled(r2, 10)` を呼ぶ | 空の列を返す |
 | TC-ports-mediaDerivativesRepository-63 | r1 に作り、派生形式がすべて `ready` の派生形式の記録、すべて `failed` の派生形式の記録、`states` が空の派生形式の記録がある | `findStalled(r4, 10)` を呼ぶ | 空の列を返す |
 | TC-ports-mediaDerivativesRepository-64 | `ready` の派生形式と、`requestedAt` が r1 の `generating` の派生形式を持つ派生形式の記録がある | `findStalled(r2, 10)` を呼ぶ | その派生形式の記録を返す |
-| TC-ports-mediaDerivativesRepository-65 | `requestedAt` が r1 の `generating` と、r3 の `generating` を持つ派生形式の記録がある | `findStalled(r2, 10)` を呼ぶ | その派生形式の記録を返す。一つ以上が該当すれば返す |
+| TC-ports-mediaDerivativesRepository-65 | `requestedAt` が r1 の `generating` と、r3 の `generating` を持つ派生形式の記録がある | `findStalled(r2, 10)` を呼ぶ | その派生形式の記録を返す |
 | TC-ports-mediaDerivativesRepository-66 | W1 の区画と W2 の区画に、`requestedAt` が r1 の `generating` を持つ派生形式の記録が 1 件ずつある | W1 の区画で `findStalled(r2, 10)` を呼ぶ | W1 の 1 件だけを返す |
 | TC-ports-mediaDerivativesRepository-67 | W の区画に何も確定していない | `findStalled(r4, 10)` を呼ぶ | 空の列を返す |
-| TC-ports-mediaDerivativesRepository-68 | 区画に `Workspace` を確定していない W に、`requestedAt` が r1 の `generating` を持つ派生形式の記録がある | `findStalled(r2, 10)` を呼ぶ | その派生形式の記録を返す。ワークスペースの状態を見ない |
+| TC-ports-mediaDerivativesRepository-68 | 区画に `Workspace` を確定していない W に、`requestedAt` が r1 の `generating` を持つ派生形式の記録がある | `findStalled(r2, 10)` を呼ぶ | その派生形式の記録を返す |
 | TC-ports-mediaDerivativesRepository-69 | `generating` の `requestedAt` が r3 の派生形式の記録 A、r1 の派生形式の記録 B、r2 の派生形式の記録 C がある | `findStalled(r4, 10)` を呼ぶ | B、C、A の順で返す |
-| TC-ports-mediaDerivativesRepository-70 | `generating` の `requestedAt` が r2 と r3 の派生形式の記録 A、r1 と r4 の派生形式の記録 B がある | `findStalled(r4, 10)` を呼ぶ | B、A の順で返す。派生形式の記録ごとの最も古い値で並べる |
+| TC-ports-mediaDerivativesRepository-70 | `generating` の `requestedAt` が r2 と r3 の派生形式の記録 A、r1 と r4 の派生形式の記録 B がある | `findStalled(r4, 10)` を呼ぶ | B、A の順で返す |
 | TC-ports-mediaDerivativesRepository-71 | `generating` の `requestedAt` が同じ r1 で、`mediaId` が異なる派生形式の記録が 3 件ある | `findStalled(r2, 10)` を呼ぶ | `mediaId` のコードポイントの昇順で返す |
 | TC-ports-mediaDerivativesRepository-72 | `generating` の `requestedAt` が r1、r2、r3 の派生形式の記録が 1 件ずつある | `findStalled(r4, 2)` を呼ぶ | r1 と r2 の 2 件を返す |
-| TC-ports-mediaDerivativesRepository-73 | `restarts` が 3 の `generating`（`requestedAt` は r1）を持つ派生形式の記録がある | `findStalled(r2, 10)` を呼ぶ | その派生形式の記録を返す。`restarts` で絞らない |
+| TC-ports-mediaDerivativesRepository-73 | `restarts` が 3 の `generating`（`requestedAt` は r1）を持つ派生形式の記録がある | `findStalled(r2, 10)` を呼ぶ | その派生形式の記録を返す |
 | TC-ports-mediaDerivativesRepository-74 | `generating`（`requestedAt` は r1）を持つ派生形式の記録に、`restartStalled` で `requestedAt` を r3 にした結果を `save` 済み | `findStalled(r2, 10)` を呼ぶ | 空の列を返す |
 | TC-ports-mediaDerivativesRepository-75 | `restarts` が 3 の `generating`（`requestedAt` は r1）を持つ派生形式の記録に、`restartStalled` で `failed`（`stalled`）にした結果を `save` 済み | `findStalled(r4, 10)` を呼ぶ | 空の列を返す |
 | TC-ports-mediaDerivativesRepository-76 | `generating`（`requestedAt` は r1）を持つ派生形式の記録に、`complete` の結果を `save` 済み | `findStalled(r2, 10)` を呼ぶ | 空の列を返す |

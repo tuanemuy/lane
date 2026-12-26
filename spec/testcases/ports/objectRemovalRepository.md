@@ -38,15 +38,15 @@
 |---|---|---|---|
 | TC-ports-objectRemovalRepository-14 | W1 の区画と W2 の区画に、記録が 1 件ずつある | W1 の区画で `findPending()` を呼ぶ | W1 の 1 件だけを返す |
 | TC-ports-objectRemovalRepository-15 | W の区画に何も確定していない | `findPending()` を呼ぶ | 空の列を返す |
-| TC-ports-objectRemovalRepository-16 | 区画に `Workspace` を確定していない W に、記録がある | `findPending()` を呼ぶ | その記録を返す。ワークスペースの状態を見ない |
-| TC-ports-objectRemovalRepository-17 | 記録を `enqueue` した直後 | `findPending()` を呼ぶ | その記録を返す。記録からの経過によらない |
+| TC-ports-objectRemovalRepository-16 | 区画に `Workspace` を確定していない W に、記録がある | `findPending()` を呼ぶ | その記録を返す |
+| TC-ports-objectRemovalRepository-17 | 記録を `enqueue` した直後 | `findPending()` を呼ぶ | その記録を返す |
 | TC-ports-objectRemovalRepository-18 | `requestedAt` が t2、t3、t1 の記録を、この順に `enqueue` 済み | `findPending()` を呼ぶ | `requestedAt` が t1、t2、t3 の順で返す |
 | TC-ports-objectRemovalRepository-19 | `requestedAt` が同じ t1 で、`target` が `media` の記録と、同じメディアの二つの派生形式を指す `object` の記録がある | `findPending()` を呼ぶ | `StorageTarget.key` の文字列のコードポイントの昇順で返す |
 | TC-ports-objectRemovalRepository-20 | `requestedAt` が t1、t2、t3 の記録がある | `findPending(null, 2)` を呼ぶ | t1 と t2 の 2 件を返す |
 | TC-ports-objectRemovalRepository-21 | `requestedAt` が t1、t2、t3 の記録がある | `findPending(null, 2)` が返した最後の記録の `removal` を `after` に渡して、`findPending(after, 2)` を呼ぶ | t3 の 1 件を返す。返す件数が `limit` より少ない |
 | TC-ports-objectRemovalRepository-22 | `requestedAt` が同じ t1 で、`target` が異なる記録が 3 件ある | `StorageTarget.key` の昇順で 2 番目の記録の `removal` を `after` に渡して `findPending` を呼ぶ | 3 番目の 1 件を返す |
-| TC-ports-objectRemovalRepository-23 | `requestedAt` が t1、t2、t3 の記録がある。t1 の記録を読んだ後に、その記録を `complete` に渡して確定済み | 読んだ t1 の記録の `removal` を `after` に渡して `findPending` を呼ぶ | t2 と t3 の 2 件を返す。`after` の記録が無くても、その位置より後を返す |
-| TC-ports-objectRemovalRepository-24 | T1（t1）と T2（t2）の記録がある。T1 の記録を読んだ後に、T1（t3）の記録を `enqueue` 済み | 先に読んだ T1（t1）の記録の `removal` を `after` に渡して `findPending` を呼ぶ | T2（t2）、T1（t3）の順で 2 件を返す。改めて記録された消去待ちは、新しい `requestedAt` の位置にある |
+| TC-ports-objectRemovalRepository-23 | `requestedAt` が t1、t2、t3 の記録がある。t1 の記録を読んだ後に、その記録を `complete` に渡して確定済み | 読んだ t1 の記録の `removal` を `after` に渡して `findPending` を呼ぶ | t2 と t3 の 2 件を返す |
+| TC-ports-objectRemovalRepository-24 | T1（t1）と T2（t2）の記録がある。T1 の記録を読んだ後に、T1（t3）の記録を `enqueue` 済み | 先に読んだ T1（t1）の記録の `removal` を `after` に渡して `findPending` を呼ぶ | T2（t2）、T1（t3）の順で 2 件を返す |
 | TC-ports-objectRemovalRepository-25 | `requestedAt` が t1、t2 の記録がある | t2 の記録の `removal` を `after` に渡して `findPending` を呼ぶ | 空の列を返す |
 | TC-ports-objectRemovalRepository-26 | 記録が 1 件ある | `findPending()` を 2 回呼ぶ | どちらも、同じ `ticket` の記録を返す |
 | TC-ports-objectRemovalRepository-27 | 記録が 1 件ある | `limit` に、範囲外の値（1 より小さい値、`BoundedDeletion.maxLimit` を超える値）を渡して `findPending` を呼ぶ | どちらも `SystemError`（`INVALID_QUERY`）を投げる |
@@ -69,7 +69,7 @@
 | TC-ports-objectRemovalRepository-37 | 記録が無い | `count()` を呼ぶ | 0 を返す |
 | TC-ports-objectRemovalRepository-38 | W の区画に何も確定していない | `count()` を呼ぶ | 0 を返す |
 | TC-ports-objectRemovalRepository-39 | `target` が `media` の記録が 2 件、`object` の記録が 1 件ある | `count()` を呼ぶ | 3 を返す |
-| TC-ports-objectRemovalRepository-40 | T（t1）の記録がある | T（t3）の記録を `enqueue` し、確定の後に `count()` を呼ぶ | 1 を返す。同じ `target` の記録は一つ |
+| TC-ports-objectRemovalRepository-40 | T（t1）の記録がある | T（t3）の記録を `enqueue` し、確定の後に `count()` を呼ぶ | 1 を返す |
 | TC-ports-objectRemovalRepository-41 | 記録が 2 件ある | 1 件の読んだ記録を `complete` に渡し、確定の後に `count()` を呼ぶ | 1 を返す |
 | TC-ports-objectRemovalRepository-42 | T（t1）の記録を `findPending` で読んだ後、T（t3）の記録を `enqueue` 済み | 先に読んだ記録を `complete` に渡し、確定の後に `count()` を呼ぶ | 1 を返す |
 | TC-ports-objectRemovalRepository-43 | W1 の区画に 2 件、W2 の区画に 3 件の記録がある | W1 の区画で `count()` を呼ぶ | 2 を返す |
@@ -83,4 +83,4 @@
 | TC-ports-objectRemovalRepository-46 | 同上 | 一つの UnitOfWork で、`MediaRepository.delete` と `enqueue` を呼んだ後、`fn` が例外を投げる | `run` はその例外を投げる。`MediaRepository.findById(M)` はメディアを返し、`findPending()` は空の列を返す |
 | TC-ports-objectRemovalRepository-47 | M のメディアがある。その `expectedVersion` を得た後、別の UnitOfWork が `MediaRepository.save` を確定した | 一つの UnitOfWork で、古い `expectedVersion` での `MediaRepository.save` と、`enqueue` を呼ぶ | `ConflictError`（`STALE_VERSION`）になる。`findPending()` は空の列を返す |
 | TC-ports-objectRemovalRepository-48 | T（t1）の記録がある | 読んだ記録を `complete` に渡した後、`fn` が例外を投げる | `findPending()` は記録を返す |
-| TC-ports-objectRemovalRepository-49 | 区画に `Workspace` を確定していない W | W の UnitOfWork（条件は `none`）で、W の `target` の記録を `enqueue` する | 確定する。`findPending()` はその記録を返す。リポジトリは `Workspace` の状態を見ない |
+| TC-ports-objectRemovalRepository-49 | 区画に `Workspace` を確定していない W | W の UnitOfWork（条件は `none`）で、W の `target` の記録を `enqueue` する | 確定する。`findPending()` はその記録を返す |

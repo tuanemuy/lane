@@ -51,8 +51,8 @@
 | TC-ports-mediaRepository-14 | M の公開のメディアがあり、H が M を使う。公開使用は無い | `unpublish` の結果を `save` する | 確定する。`findById(M)` は `private` のメディアを返す |
 | TC-ports-mediaRepository-15 | M の公開のメディアがあり、H1 が M を公開使用し、H2 が M を使う。その後、H1 の使用箇所を消した、または H1 の使用箇所を、M を使わない内容に `replaceMany` 済み | `unpublish` の結果を `save` する | 確定する |
 | TC-ports-mediaRepository-17 | M1 と M2 の公開のメディアがあり、H が M2 だけを公開使用する | M1 の `unpublish` の結果を `save` する | 確定する |
-| TC-ports-mediaRepository-18 | M の公開のメディアがある。使用箇所は無い。`MediaUsageRepository.stage(J, …)` で、H が M を公開使用する内容を、準備領域に確定済み | `unpublish` の結果を `save` する | 確定する。準備領域の使用箇所を判定に含めない |
-| TC-ports-mediaRepository-19 | M の公開のメディアがあり、H が M を公開使用する | 一つの UnitOfWork で、H の使用箇所を消す `replaceMany` と、`unpublish` の結果の `save` を呼ぶ | 確定する。判定は、確定後の状態に対して行う |
+| TC-ports-mediaRepository-18 | M の公開のメディアがある。使用箇所は無い。`MediaUsageRepository.stage(J, …)` で、H が M を公開使用する内容を、準備領域に確定済み | `unpublish` の結果を `save` する | 確定する |
+| TC-ports-mediaRepository-19 | M の公開のメディアがあり、H が M を公開使用する | 一つの UnitOfWork で、H の使用箇所を消す `replaceMany` と、`unpublish` の結果の `save` を呼ぶ | 確定する |
 | TC-ports-mediaRepository-20 | M の公開のメディアがあり、H が M を使う | 一つの UnitOfWork で、H が M を公開使用する `replaceMany` と、`unpublish` の結果の `save` を呼ぶ | `ConflictError` になる。理由は `MEDIA_IN_PUBLIC_USE` または `MEDIA_NOT_PUBLIC`。メディアは `public` のまま、H の使用箇所は前のまま |
 | TC-ports-mediaRepository-21 | M の公開のメディアがある。使用箇所は無い | 並行する二つの UnitOfWork の、一方が `unpublish` の結果の `save` を、もう一方が、H が M を公開使用する `replaceMany` を呼ぶ | 一方だけが確定する。記録の側が負けた場合は `ConflictError`（`MEDIA_NOT_PUBLIC`）になり、メディアは `private`。非公開化の側が負けた場合は `ConflictError`（`MEDIA_IN_PUBLIC_USE`）になり、メディアは `public` のまま |
 | TC-ports-mediaRepository-22 | M の非公開のメディアと、その管理情報がある。管理情報の `expectedVersion` を得た | 並行する二つの UnitOfWork の、一方が、H が M を公開使用する `replaceMany` と `publishMany([M], t)` を、もう一方が、`MediaProfile.describe` の結果の `MediaProfileRepository.save` を呼ぶ | 両方が確定する。メディアは `public` で、H の公開使用が記録され、管理情報は保存した値 |
@@ -64,16 +64,16 @@
 | TC-ports-mediaRepository-23 | M のメディアがある。使用箇所は無い | `delete(M, v)` を呼び、確定の後に `findById(M)` を呼ぶ | `null` を返す |
 | TC-ports-mediaRepository-24 | M のメディアがある。v を得た後、別の UnitOfWork が `save` を確定した | `delete(M, v)` を呼ぶ | `ConflictError`（`STALE_VERSION`）になる。`findById(M)` は、`save` した値を返す |
 | TC-ports-mediaRepository-25 | M のメディアを `insert` し、v を得た後、`delete` を確定済み | もう一度 `delete(M, v)` を呼ぶ | `ConflictError`（`STALE_VERSION`）になる |
-| TC-ports-mediaRepository-26 | M の画像と、その派生形式の記録がある | `delete(M, v)` を呼び、確定の後に `MediaDerivativesRepository.findById(M)` を呼ぶ | `null` を返す。派生形式の記録を同時に削除する |
+| TC-ports-mediaRepository-26 | M の画像と、その派生形式の記録がある | `delete(M, v)` を呼び、確定の後に `MediaDerivativesRepository.findById(M)` を呼ぶ | `null` を返す |
 | TC-ports-mediaRepository-27 | M1 と M2 の画像と、それぞれの派生形式の記録がある | `delete(M1, v)` を呼び、確定の後に `MediaDerivativesRepository.findById(M2)` を呼ぶ | M2 の派生形式の記録を返す |
 | TC-ports-mediaRepository-28 | M の文書がある。派生形式の記録は無い | `delete(M, v)` を呼ぶ | 確定する。`findById(M)` は `null` を返す |
-| TC-ports-mediaRepository-29 | M のメディアと、その管理情報がある | `delete(M, v)` を呼び、確定の後に `MediaProfileRepository.findById(M)` を呼ぶ | `null` を返す。管理情報を同時に削除する |
+| TC-ports-mediaRepository-29 | M のメディアと、その管理情報がある | `delete(M, v)` を呼び、確定の後に `MediaProfileRepository.findById(M)` を呼ぶ | `null` を返す |
 | TC-ports-mediaRepository-30 | M のメディアがあり、H が M を使う。非公開のメディアを `public` が偽で、公開のメディアを `public` が真で、派生形式の記録を持つ画像を `public` が偽で、それぞれ確かめる | `delete(M, v)` を呼ぶ | `ConflictError`（`MEDIA_IN_USE`）になる。`findById(M)` はメディアを、`MediaDerivativesRepository.findById(M)` は派生形式の記録を返す |
 | TC-ports-mediaRepository-33 | M のメディアがあり、H1 と H2 が M を使う。H1 の使用箇所を消した | `delete(M, v)` を呼ぶ | `ConflictError`（`MEDIA_IN_USE`）になる |
 | TC-ports-mediaRepository-34 | M のメディアがあり、H が M を使う。その後、H の使用箇所を、M を使わない内容に `replaceMany` 済み、または消した | `delete(M, v)` を呼ぶ | 確定する。`findById(M)` は `null` を返す |
 | TC-ports-mediaRepository-36 | M1 と M2 のメディアがあり、H が M2 だけを使う | `delete(M1, v)` を呼ぶ | 確定する |
-| TC-ports-mediaRepository-37 | M のメディアがある。使用箇所は無い。`MediaUsageRepository.stage(J, …)` で、H が M を使う内容を、準備領域に確定済み | `delete(M, v)` を呼ぶ | 確定する。準備領域の使用箇所を判定に含めない |
-| TC-ports-mediaRepository-38 | M のメディアがあり、H が M を使う | 一つの UnitOfWork で、H の使用箇所を消す `replaceMany` と、`delete(M, v)` を呼ぶ | 確定する。判定は、確定後の状態に対して行う |
+| TC-ports-mediaRepository-37 | M のメディアがある。使用箇所は無い。`MediaUsageRepository.stage(J, …)` で、H が M を使う内容を、準備領域に確定済み | `delete(M, v)` を呼ぶ | 確定する |
+| TC-ports-mediaRepository-38 | M のメディアがあり、H が M を使う | 一つの UnitOfWork で、H の使用箇所を消す `replaceMany` と、`delete(M, v)` を呼ぶ | 確定する |
 | TC-ports-mediaRepository-39 | M のメディアがある。使用箇所は無い | 並行する二つの UnitOfWork の、一方が `delete(M, v)` を、もう一方が、H が M を使う `replaceMany` を呼ぶ | 一方だけが確定する。削除が確定した場合、もう一方は `ConflictError`（`MEDIA_NOT_FOUND`）になる。記録が確定した場合、もう一方は `ConflictError`（`MEDIA_IN_USE`）になり、メディアは残る |
 
 ## findByIds
@@ -87,8 +87,8 @@
 | TC-ports-mediaRepository-44 | W の区画に何も確定していない | `findByIds([M1])` を呼ぶ | 空の列を返す |
 | TC-ports-mediaRepository-45 | W に M1 と M2 のメディアがある | `findByIds([M1, M1, M2])` を呼ぶ | M1 と M2 の 2 件を返す。M1 を一度だけ返す |
 | TC-ports-mediaRepository-46 | W にメディアが、上限の件数だけある | その全件の ID を渡して `findByIds` を呼ぶ | 上限の件数を返す |
-| TC-ports-mediaRepository-47 | W にメディアが、上限の件数だけある | その全件の ID に、同じ ID の重複を 1 個加えた上限より 1 個多い数を渡して `findByIds` を呼ぶ | 上限の件数を返す。上限は、重複を除いた数に適用する |
-| TC-ports-mediaRepository-48 | W にメディアが、上限より 1 件多くある | その全件の ID を渡して `findByIds` を呼ぶ | `SystemError`（`INVALID_QUERY`）を投げる。上限の件数に切り詰めない |
+| TC-ports-mediaRepository-47 | W にメディアが、上限の件数だけある | その全件の ID に、同じ ID の重複を 1 個加えた上限より 1 個多い数を渡して `findByIds` を呼ぶ | 上限の件数を返す |
+| TC-ports-mediaRepository-48 | W にメディアが、上限より 1 件多くある | その全件の ID を渡して `findByIds` を呼ぶ | `SystemError`（`INVALID_QUERY`）を投げる |
 | TC-ports-mediaRepository-49 | W に、画像と文書、公開と非公開のメディアがある | `findByIds` の結果を `Media.facts` に渡す | メディアごとに、保存した値に合う `kind`（`image` または `document`）と `visibility` を返す |
 
 ## publishMany
@@ -98,19 +98,19 @@
 | ID | 前提条件 | 操作 | 期待結果 |
 |---|---|---|---|
 | TC-ports-mediaRepository-50 | W に非公開の M1 と M2 がある | `publishMany([M1, M2], t)` を呼ぶ | 確定する。`findById` は、M1 と M2 を、`Media.publish` の結果と等しい値（`public`、`version` が 1 進み、`updatedAt` が t）で返す。ほかのフィールドは変わらない |
-| TC-ports-mediaRepository-51 | W に公開の M がある | `publishMany([M], t)` を呼ぶ | 確定する。`findById(M)` は、前と同じ値と、前と等しい `expectedVersion` を返す。公開のメディアを変えない |
+| TC-ports-mediaRepository-51 | W に公開の M がある | `publishMany([M], t)` を呼ぶ | 確定する。`findById(M)` は、前と同じ値と、前と等しい `expectedVersion` を返す |
 | TC-ports-mediaRepository-52 | W に非公開の M1 と、公開の M2 がある | `publishMany([M1, M2], t)` を呼ぶ | 確定する。M1 は `public` になり、M2 は前と同じ値のまま |
 | TC-ports-mediaRepository-53 | W に M のメディアがある | 空の列を `publishMany` に渡す | 確定する。`findById(M)` は前と同じ値と、前と等しい `expectedVersion` を返す |
 | TC-ports-mediaRepository-54 | W に非公開の M がある | `publishMany([M, M], t)` を呼ぶ | 確定する。M は `public` で、`version` は 1 だけ進む |
 | TC-ports-mediaRepository-55 | W に非公開の M1 がある。M9 のメディアは無い | `publishMany([M1, M9], t)` を呼ぶ | `ConflictError`（`MEDIA_NOT_FOUND`）になる。M1 は `private` のまま |
 | TC-ports-mediaRepository-56 | W1 の区画に非公開の M1、W2 の区画に M2 のメディアがある | W1 の区画で `publishMany([M1, M2], t)` を呼ぶ | `ConflictError`（`MEDIA_NOT_FOUND`）になる。M1 は `private` のまま |
-| TC-ports-mediaRepository-57 | W に非公開の M がある。`findById(M)` の結果を得た後、別の UnitOfWork が、M の公開使用の記録と `publishMany([M], t)` を確定した | `publishMany([M], t)` を呼ぶ | 確定する。読んだときの `version` に依らない。M は `public` で、`version` はもう進まない |
+| TC-ports-mediaRepository-57 | W に非公開の M がある。`findById(M)` の結果を得た後、別の UnitOfWork が、M の公開使用の記録と `publishMany([M], t)` を確定した | `publishMany([M], t)` を呼ぶ | 確定する。M は `public` で、`version` はもう進まない |
 | TC-ports-mediaRepository-58 | W に非公開の M がある | 並行する二つの UnitOfWork が、それぞれ `publishMany([M], t)` を呼ぶ | 両方が確定する。M は `public` |
 | TC-ports-mediaRepository-59 | W に非公開の M がある | 一つの UnitOfWork で、`publishMany([M], t)` と、H が M を公開使用する `replaceMany` を呼ぶ | 確定する。M は `public` で、非公開にできない |
 | TC-ports-mediaRepository-60 | W に非公開の M がある。`findById(M)` で `expectedVersion` を得た後、`publishMany([M], t)` を確定した | 得た `expectedVersion` で `delete(M, v)` を呼ぶ | `ConflictError`（`STALE_VERSION`）になる。M は `public` のまま |
-| TC-ports-mediaRepository-61 | W に公開の M がある。`findById(M)` で `expectedVersion` を得た後、`publishMany([M], t)` を確定した | 得た `expectedVersion` で、M の `unpublish` の結果を `save` する | 確定する。`publishMany` は公開のメディアの `version` を進めていない。M は `private` になる |
+| TC-ports-mediaRepository-61 | W に公開の M がある。`findById(M)` で `expectedVersion` を得た後、`publishMany([M], t)` を確定した | 得た `expectedVersion` で、M の `unpublish` の結果を `save` する | 確定する。M は `private` になる |
 | TC-ports-mediaRepository-62 | W に非公開の M がある | `publishMany([M], t)` を呼んだ後、`fn` が例外を投げる | M は `private` のまま |
-| TC-ports-mediaRepository-63 | W に、非公開のメディアが `MediaLimits.maxPublishedAtOnce` 件ある。この件数は `UnitOfWorkCapacity.workspaceWrites` を超える | 一つの UnitOfWork で、その全件の ID を一度の `publishMany` に渡し、H がその全件を公開使用する `replaceMany` を呼ぶ | 確定する。どのメディアも `public` で、非公開にできない。`publishMany` は、件数によらず書き込み一回に数える |
+| TC-ports-mediaRepository-63 | W に、非公開のメディアが `MediaLimits.maxPublishedAtOnce` 件ある。この件数は `UnitOfWorkCapacity.workspaceWrites` を超える | 一つの UnitOfWork で、その全件の ID を一度の `publishMany` に渡し、H がその全件を公開使用する `replaceMany` を呼ぶ | 確定する。どのメディアも `public` で、非公開にできない |
 | TC-ports-mediaRepository-64 | W にメディアがある | `MediaLimits.maxPublishedAtOnce` を超える数の、重複の無い ID を `publishMany` に渡す | `SystemError`（`INVALID_QUERY`）を投げる。どのメディアも前の値のまま |
 
 ## findPage
@@ -122,7 +122,7 @@
 | TC-ports-mediaRepository-67 | W にメディアが 1 件ある | `findPage()` を呼ぶ | `items` はその 1 件、`count` は 1 |
 | TC-ports-mediaRepository-68 | W に、`createdAt` が c2、c1、c3 のメディアを、この順に `insert` 済み | `findPage()` を呼ぶ | `items` は `createdAt` が c3、c2、c1 の順、`count` は 3 |
 | TC-ports-mediaRepository-69 | W に、`createdAt` が同じ c1 で、ID が異なるメディアが 3 件ある | `findPage()` を呼ぶ | `items` は ID のコードポイントの降順 |
-| TC-ports-mediaRepository-70 | W に、`createdAt` が c1 のメディアがあり、`publishMany` で公開して `updatedAt` を進めた。`createdAt` が c2 の別のメディアがある | `findPage()` を呼ぶ | `items` は c2、c1 の順。更新日時で並べない |
+| TC-ports-mediaRepository-70 | W に、`createdAt` が c1 のメディアがあり、`publishMany` で公開して `updatedAt` を進めた。`createdAt` が c2 の別のメディアがある | `findPage()` を呼ぶ | `items` は c2、c1 の順 |
 | TC-ports-mediaRepository-71 | W1 の区画に 2 件、W2 の区画に 3 件のメディアがある | W1 の区画で `findPage()` を呼ぶ | `items` は W1 の 2 件だけ、`count` は 2 |
 | TC-ports-mediaRepository-72 | W に、画像と文書、公開と非公開のメディアがある | `findPage()` を呼ぶ | すべてを返す |
 | TC-ports-mediaRepository-73 | W に、`name` が `Summer Photo`、`winter`、`logo` のメディアがある | `text` を `photo` にして `findPage` を呼ぶ | `Summer Photo` の 1 件だけを返す。`count` は 1 |
@@ -132,7 +132,7 @@
 | TC-ports-mediaRepository-77 | W に、`name` が `春の写真` のメディアがある | `text` を `の写` にして `findPage` を呼ぶ | そのメディアを返す |
 | TC-ports-mediaRepository-78 | W にメディアが 3 件ある | `text` を、空白だけの文字列にして `findPage` を呼ぶ | 3 件を返す。`count` は 3 |
 | TC-ports-mediaRepository-79 | W にメディアが 3 件ある | `text` を、どの `name` と `searchInfo` にも含まれない語にして `findPage` を呼ぶ | `items` は空、`count` は 0 |
-| TC-ports-mediaRepository-80 | W に、代替テキストが `hero` で、`name` と `searchInfo` が `hero` を含まないメディアがある | `text` を `hero` にして `findPage` を呼ぶ | `items` は空。共有する説明は対象にしない |
+| TC-ports-mediaRepository-80 | W に、代替テキストが `hero` で、`name` と `searchInfo` が `hero` を含まないメディアがある | `text` を `hero` にして `findPage` を呼ぶ | `items` は空 |
 | TC-ports-mediaRepository-81 | W に、派生形式がすべて `ready` の画像 A、すべて `generating` の画像 B、すべて `failed` の画像 C、文書 D がある | `derivativeStatuses` を `["failed"]`、`["ready"]` にして、それぞれ `findPage` を呼ぶ | それぞれ C の 1 件、A の 1 件だけを返す。`count` は 1 |
 | TC-ports-mediaRepository-82 | 同上 | `derivativeStatuses` を `["generating", "failed"]` にして `findPage` を呼ぶ | B と C の 2 件を返す。`count` は 2 |
 | TC-ports-mediaRepository-84 | 同上 | `derivativeStatuses` を `["generating", "ready", "failed"]` にして `findPage` を呼ぶ | A、B、C の 3 件を返す。文書 D は返さない |
@@ -168,9 +168,9 @@
 | TC-ports-mediaRepository-103 | W にメディアが 3 件ある | `deleteAll(3)` を呼び、確定の後に、別の UnitOfWork でもう一度呼ぶ | 1 回目は 3、2 回目は 0 を返す |
 | TC-ports-mediaRepository-104 | W にメディアが 5 件ある | `deleteAll(2)` を、呼び出しごとに別の UnitOfWork で、返す件数が 2 より少なくなるまで繰り返す | 返す値は順に 2、2、1。最後の `count` は 0 |
 | TC-ports-mediaRepository-105 | W1 の区画に画像が 2 件、W2 の区画に画像が 3 件と、それぞれの派生形式の記録がある | W1 の区画で `deleteAll(10)` を呼び、確定の後に、W2 の区画で `findPage()` と `MediaDerivativesRepository.scan(null, 10)` を呼ぶ | 2 を返す。W2 の `count` は 3、`scan` は 3 件を返す |
-| TC-ports-mediaRepository-106 | W に M の公開のメディアがあり、H1 が M を公開使用し、H2 が M を使う | `deleteAll(10)` を呼ぶ | 1 を返し、確定する。使用箇所の記録によらず削除する |
-| TC-ports-mediaRepository-107 | W に、`insert` の後に `save` を 2 回確定したメディアがある。`expectedVersion` を読んでいない | `deleteAll(10)` を呼ぶ | 1 を返し、確定する。楽観ロックを使わない |
-| TC-ports-mediaRepository-108 | W に M のメディアがあり、`MediaStorage` の `put` と `commit` で M の元のファイルの実体を保管済み | `deleteAll(10)` を呼び、確定の後に `MediaStorage.get` を呼ぶ | `MediaStorage.get` は、保管した実体を返す。実体を消去しない |
+| TC-ports-mediaRepository-106 | W に M の公開のメディアがあり、H1 が M を公開使用し、H2 が M を使う | `deleteAll(10)` を呼ぶ | 1 を返し、確定する |
+| TC-ports-mediaRepository-107 | W に、`insert` の後に `save` を 2 回確定したメディアがある。`expectedVersion` を読んでいない | `deleteAll(10)` を呼ぶ | 1 を返し、確定する |
+| TC-ports-mediaRepository-108 | W に M のメディアがあり、`MediaStorage` の `put` と `commit` で M の元のファイルの実体を保管済み | `deleteAll(10)` を呼び、確定の後に `MediaStorage.get` を呼ぶ | `MediaStorage.get` は、保管した実体を返す |
 | TC-ports-mediaRepository-109 | W にメディアが 3 件ある | `deleteAll(1)` を呼ぶ | 1 を返す。`findPage()` の `count` は 2 |
 | TC-ports-mediaRepository-110 | W にメディアが 3 件ある | `deleteAll`（上限の `limit`）を呼ぶ | 3 を返す |
 | TC-ports-mediaRepository-111 | W にメディアが 3 件ある | `limit` に、範囲外の値（0、上限より 1 大きい値）を渡して `deleteAll` を呼ぶ | どちらも `SystemError`（`INVALID_QUERY`）を投げる。`findPage()` の `count` は 3 |
@@ -187,4 +187,4 @@
 | TC-ports-mediaRepository-118 | M のメディアがあり、H が M を使う | 一つの UnitOfWork で、`delete(M, v)` と `ObjectRemovalRepository.enqueue` を呼ぶ | `ConflictError`（`MEDIA_IN_USE`）になる。`findPending(null, 10)` は空の列を返す |
 | TC-ports-mediaRepository-119 | M の画像と、その派生形式の記録がある | `delete(M, v)` を呼んだ後、`fn` が例外を投げる | `findById(M)` はメディアを、`MediaDerivativesRepository.findById(M)` は派生形式の記録を返す |
 | TC-ports-mediaRepository-120 | W にメディアが 3 件ある | `deleteAll(10)` を呼んだ後、`fn` が例外を投げる | `findPage()` の `count` は 3 |
-| TC-ports-mediaRepository-121 | W の区画に `Workspace` を確定していない。M の公開のメディアがある | W の UnitOfWork（条件は `none`）で、`unpublish` の結果を `save` する | 確定する。リポジトリは `Workspace` の状態を見ない |
+| TC-ports-mediaRepository-121 | W の区画に `Workspace` を確定していない。M の公開のメディアがある | W の UnitOfWork（条件は `none`）で、`unpublish` の結果を `save` する | 確定する |

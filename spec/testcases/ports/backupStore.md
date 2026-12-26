@@ -97,7 +97,7 @@
 
 | ID | 前提条件 | 操作 | 期待結果 |
 |---|---|---|---|
-| TC-ports-backupStore-56 | W1 と W2 の区画の、`WorkspaceRepositories`（`spec/domains/common.md`）のどのリポジトリにも、集約または記録が一件以上ある。準備領域（`ContentStagingArea` の変換結果と、`MediaUsageRepository` の準備領域の使用箇所）にも書いてある。B1 を取得し、その後にすべてを消去して確定した | `restore(B1)` を呼ぶ | どのリポジトリの読み取りも、取得の時点の内容を返す |
+| TC-ports-backupStore-56 | W1 と W2 の区画の、`WorkspaceRepositories`（`spec/domains/common.md`）のどのリポジトリにも、集約または記録が一件以上ある。準備領域（`ContentStagingArea` の変換結果と、`MediaUsageRepository` の準備領域の使用箇所）にも書いてある。B1 を取得し、その後にすべてを消去して確定した | `restore(B1)` を呼ぶ | `StorageReservationRepository`（`spec/domains/media.md` の「復旧の置き換え」の、写しに含めない区画の記録）のほかの、どのリポジトリの読み取りも、取得の時点の内容を返す |
 | TC-ports-backupStore-57 | 設置の区画の、`InstallationRepositories`（`spec/domains/common.md`）のどのリポジトリにも、集約または記録が一件以上ある。B1 を取得し、その後に、`Installation` のほかを削除し、名簿の項目の状態を変えて確定した | `restore(B1)` を呼ぶ | どのリポジトリの読み取りも、取得の時点の内容を返す |
 | TC-ports-backupStore-58 | 回答が、未送信、送信成功、送信失敗、対処済みの状態で 1 件ずつある。B1 を取得し、その後に回答を削除して確定した | `restore(B1)` を呼ぶ | 回答は、取得の時点の入力内容、通知の進行、宛先ごとの送信結果、`handling` を返す |
 | TC-ports-backupStore-59 | `FormSettings` が `removed` のフォームの回答がある。B1 を取得し、その後に回答を削除して確定した | `restore(B1)` を呼ぶ | 回答と `removed` の `FormSettings` は、取得の時点の内容を返す |
@@ -106,7 +106,7 @@
 | TC-ports-backupStore-62 | W1 がある状態で B1 を取得し、その後に W2 を作って、W2 に実体を保管して記録を確定した | `restore(B1)` を呼ぶ | W2 の実体は、保管先に一件も残らない |
 | TC-ports-backupStore-63 | B1 を取得し、その後に、どのメディアの記録も指さない実体を W1 の保管先に保管した | `restore(B1)` を呼ぶ | その実体は、保管先に残らない |
 | TC-ports-backupStore-64 | W1 のメディアの実体 M1 がある状態で B1 を取得した。`restore(B1)` の前に、M1 の `remove` を打ち切った。試験用の相手が、その `remove` を、`restore(B1)` が M1 を保管した後に保管先へ届ける | `restore(B1)` を呼ぶ | 復旧の後、M1 を取り出せ、取得の時点の内容に等しい |
-| TC-ports-backupStore-65 | コンテンツの編集中の記録 P がある状態で B1 を取得し、その後に P を取り除き、別の編集中の記録 Q を置いた | `restore(B1)` を呼び、`EditingPresenceStore` で読む | Q を返し、P を返さない。復旧の前と同じ内容 |
+| TC-ports-backupStore-65 | 区画に結び付かないポート（`spec/domains/index.md` の「集約とポートの置き場所」）の一つが保つ記録 P がある状態で B1 を取得し、その後に、同じポートで P を取り除き、別の記録 Q を置いた | `restore(B1)` を呼び、同じポートで読む | Q を返し、P を返さない。復旧の前と同じ内容 |
 | TC-ports-backupStore-66 | 利用量の制限の記録がある状態で B1 を取得し、その後に利用を記録した | `restore(B1)` を呼び、`UsageLimiter` で判定する | 判定は、復旧の前と同じ |
 | TC-ports-backupStore-67 | `MailConnection` と `WebhookEndpoints` が、保護した秘密情報を持つ。B1 を取得し、その後に秘密情報を置き換えて確定した | `restore(B1)` を呼ぶ | 各集約の秘密情報は、取得の時点の保護した値に等しい。`SecretCipher.reveal` は、取得の時点の元の値を返す |
 | TC-ports-backupStore-68 | 確定済みで配送を待つドメインイベントがある。B1 を取得し、その後にイベントを配送し終えた | `restore(B1)` を呼ぶ | 取得の時点で配送を待っていたイベントは、復旧後も配送を待つ |

@@ -47,6 +47,7 @@
 | TC-ports-webhookEndpointsRepository-23 | 宛先 E1 を持つ A1 が保存済み。`find` で A1 と `v` を得ている | 読んだ A1 をそのまま、`v` で `save` する | 確定する。`find()` は A1 と等しい集約と、`v` と等しい `expectedVersion` を返す |
 | TC-ports-webhookEndpointsRepository-24 | 宛先 E1 と E2 を持つ A1 が保存済み。`find` で A1 と `v` を得た後、別の UnitOfWork が E2 の `remove` の結果を `save` して確定した | 読んだ A1 をそのまま、`v` で `save` する | `run` が `ConflictError`（理由 `STALE_VERSION`）を投げる。`find()` の `endpoints` は E1 だけ |
 | TC-ports-webhookEndpointsRepository-26 | A1 が保存済み。二つの呼び出し側が、同じ `v` を得ている | 宛先の `register` の `save` と、E1 の `changeUrl` の `save` を、並行して呼ぶ | 一方だけが確定し、他方の `run` は `ConflictError`（理由 `STALE_VERSION`）を投げる。`find()` は確定した方の内容を返す |
+| TC-ports-webhookEndpointsRepository-46 | 宛先 E1 を持つ A1 が保存済み。二つの呼び出し側が、`find` で A1 と同じ `v` を得ている | 二つの UnitOfWork が並行して、それぞれ読んだ A1 をそのまま `v` で `save` する | 両方が確定する。`find()` は A1 と等しい集約と、`v` と等しい `expectedVersion` を返す |
 | TC-ports-webhookEndpointsRepository-28 | A1 が保存済み。`find` で A1 と `v` を得た後、別の UnitOfWork が `deleteAll(BoundedDeletion.maxLimit)` を確定した | `v` で `register` の結果を `save` する | `run` が `ConflictError`（理由 `STALE_VERSION`）を投げる。`find()` は `null` |
 
 ## deleteAll

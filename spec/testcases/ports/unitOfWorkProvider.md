@@ -14,7 +14,7 @@
 - 「並行した二つの UnitOfWork」は、並行に実行する二つの `run` を指す。楽観ロックの `expectedVersion` は、二つの `run` の前に読む
 - 「別の UnitOfWork が X を `save` して確定している」は、`version` を進める振る舞いを適用した X の `save` が確定していることを指す
 - ID は `IdGenerator.generate` の値を使う
-- 復旧の置き換えと重なった UnitOfWork が `ConflictError`（理由 `RESTORE_IN_PROGRESS`）で確定しないケースは、[backupStore.md](backupStore.md) が持つ
+- 復旧の置き換えと重なった UnitOfWork が `ConflictError`（理由 `RESTORE_IN_PROGRESS`）で確定しないケースは、[backupStore.md](backupStore.md) が持つ。置き換えの回の条件（`restoreCount`）のケースは、この文書の「置き換えの回の条件」が持つ
 - `fn` の中から `PartitionReader` を呼べるケースは、[partitionReader.md](partitionReader.md) が持つ
 - 文脈が区画の外のリポジトリを公開しないこと、文脈のリポジトリが UnitOfWork の外の記録のメソッドを持たないこと、設置の UnitOfWork の文脈が `collectEvents` を持たないことは、型が定める。ケースにしない
 
@@ -71,6 +71,14 @@
 | TC-ports-unitOfWorkProvider-45 | ワークスペース W が `closing` または `closed`。W の `WorkspaceSchema` は、スキーマの版が 3 で適用中でない | W の UnitOfWork（`stableSchema`、3）と、W の UnitOfWork（`schemaVersion`、3）で、それぞれ `memberRepository.insert(M)` を呼ぶ | どちらの `run` も `ConflictError`（理由 `WORKSPACE_NOT_ACTIVE`）で失敗する。`findById(M.id)` が `null` を返す |
 | TC-ports-unitOfWorkProvider-46 | ワークスペース W が `closing` で、W の `WorkspaceSchema` のスキーマの版が 3。または、W が存在しない | W の UnitOfWork（`stableSchema`、2）と、W の UnitOfWork（`schemaVersion`、2）で、それぞれ `memberRepository.insert(M)` を呼ぶ | どちらの `run` も `ConflictError`（理由 `WORKSPACE_NOT_ACTIVE`）で失敗する。`findById(M.id)` が `null` を返す |
 | TC-ports-unitOfWorkProvider-85 | ワークスペース W にメンバー M が確定済み。W の `WorkspaceSchema` のスキーマの版は 3 で、適用中でない。その後、W を `closing` にして確定する場合と、W を `active` のまま、スキーマの版を 4 にして確定する場合 | W の UnitOfWork（`schemaVersion`、3）で、M と同じ ID のメンバーを `insert` する | `closing` の場合は `ConflictError`（理由 `WORKSPACE_NOT_ACTIVE`）、版が 4 の場合は `ConflictError`（理由 `SCHEMA_CHANGED`）で失敗する。どちらも `ALREADY_EXISTS` にしない。`fn` は一回だけ呼ばれている。M は変わらない |
+
+## 置き換えの回の条件
+
+「B1 を取得する」と `restore(B1)` は、[backupStore.md](backupStore.md) の定義による。n は、`RecoveryJournal.restoreCount` が返した値。
+
+| ID | 前提条件 | 操作 | 期待結果 |
+|---|---|---|---|
+| TC-ports-unitOfWorkProvider-86 | B1 を取得した。`restoreCount` は n。その後に `restore(B1)` が成功した | `{ kind: "installation", restoreCount: n }` を渡した `run` で書き込みを行う。続けて、`restoreCount: n + 1` を渡した `run` で同じ書き込みを行う | 前者は `ConflictError`（理由 `RESTORE_IN_PROGRESS`）で失敗し、書き込みは反映されない。後者は確定する |
 
 ## 書き込みの量
 

@@ -15,3 +15,4 @@
 | TC-installation-completeWorkspaceClosures-11 | `system`。名簿で終了中のワークスペース 2 つは、どちらも実体の消去を始められる。一方の区画の消去が失敗する | それぞれを指定して実行する | 失敗した側は、名簿で終了中のまま残り、次の起動が続きを進める。もう一方は、完了する |
 | TC-installation-completeWorkspaceClosures-12 | `system`。名簿で準備中のワークスペース、名簿で開設済みのワークスペース、利用終了が完了したワークスペース（名簿に項目が無い） | それぞれを指定して実行する | どれも何もせずに終える。ワークスペースは変わらない |
 | TC-installation-completeWorkspaceClosures-13 | `system`。名簿で終了中のワークスペースがある。区画の消去を終え（区画の `Workspace` は `closed`）、実体の消去を始められる | そのワークスペースを指定して実行する | 開始と区画の消去を、何も書かずに通過し、最後の段を確定する。利用終了が完了したことを返す。名簿に、そのワークスペースの項目は無い。区画の `Workspace` は `closed` のまま |
+| TC-installation-completeWorkspaceClosures-14 | `system`。名簿で終了中のワークスペース W の、利用終了の完了の実行が、始まりに置き換えの回を読み、区画の消去を確定した。その後、最後の段の前に、復旧の置き換えが完了した。復旧点では、W は名簿で開設済みで、区画の `Workspace` は `active` | その実行が、最後の段を確定しようとする | 最後の段を確定しない。`ConflictError`（理由 `RESTORE_IN_PROGRESS`）。名簿、所属の索引、W の区画は、復旧の後のデータのまま変わらない |

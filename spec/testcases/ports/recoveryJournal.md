@@ -52,3 +52,4 @@
 | TC-ports-recoveryJournal-26 | B1 を取得した後に、B1 の `restoring` の記録を保存した | その記録を渡して `BackupStore.restore` を呼び、`find` を呼ぶ | `restore` の前と同じ内容（B1 の `restoring`）と、同じ `expectedVersion` を返す |
 | TC-ports-recoveryJournal-28 | 設置の区画に `Installation` が無い | `save(R1, null)` を呼び、`find` を呼ぶ | R1 を返す |
 | TC-ports-recoveryJournal-29 | 復旧の記録が無い設置と、`restored` の記録がある設置 | UnitOfWork の中で、`save(R1, null)`（記録が無い設置）または `clear(e)`（記録がある設置）を呼び、その後に `fn` が例外を投げる | `find` は、`save` では R1、`clear` では `null` を返す |
+| TC-ports-recoveryJournal-30 | B1 を取得した。置き換えを一度も完了していない | `restoreCount` を呼ぶ。B1 の `restoring` の記録を保存し、その記録を渡して `BackupStore.restore` を呼び、`restoreCount` を呼ぶ。`restored` の記録を保存して `clear(e)` を呼び、`restoreCount` を呼ぶ | 0、1、1 を返す |

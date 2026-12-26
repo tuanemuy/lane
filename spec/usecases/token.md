@@ -11,7 +11,7 @@
 - 変更の無い変更は、[../domains/index.md](../domains/index.md) の「変更の無い変更」に従う。当たる振る舞いは [../domains/token.md](../domains/token.md) の「Token」が定める
 - 確定の時点の `ConflictError` は、[../domains/index.md](../domains/index.md) の「競合の扱い」に従う
 - `WriteScope`: 書き込みを持つユースケースは、トランザクション境界に、UnitOfWork ごとの `WriteScope` を書く（[../domains/common.md](../domains/common.md) の「WriteScope」）。「ワークスペースの区画（`active`）」「ワークスペースの区画（`schemaVersion`）」は、その条件の `workspace` の `WriteScope`、「設置の区画」は `{ kind: "installation" }` を指す
-- 保持期間を過ぎた集約は、[../domains/common.md](../domains/common.md) の「期限つきの一度きりの値」に従う。ID でトークンを指すユースケースは、`Token.isAddressable`（[../domains/token.md](../domains/token.md) の「Token」）で、操作の対象にできるトークンかを判定する
+- 保持期間を過ぎた集約は、[../domains/common.md](../domains/common.md) の「期限つきの一度きりの値」に従う。ID または値で集約を引くユースケースは、`Token.isAddressable`、`PreviewExchange.isAddressable`、`DeviceAuthorization.isAddressable`（[../domains/token.md](../domains/token.md) の「Token」「PreviewExchange」「DeviceAuthorization」）で、操作の対象にできる集約かを判定する
 - 操作履歴: 操作の書き込みと同じ UnitOfWork で追記する（[../domains/audit.md](../domains/audit.md) の「トランザクション境界」）。トークンを指す値（対象と実行者）は `Token.designation`、関係するメンバーのアカウントは `Token.relatedAccountId` で求める
 - トークンの値の生成: `SecretTokenIssuer.issueForWorkspace`（発行元のワークスペースの ID を渡す）、`TokenValue.compose`、`SecretTokenIssuer.digest`、`IdGenerator.generate`。値と照合値の規則は [../domains/token.md](../domains/token.md) の「TokenValue」が定める
 
@@ -223,7 +223,7 @@
 - `TokenValue.secretPart`、`SecretTokenIssuer.workspaceOf`（値が含む発行元のワークスペースの ID）、`SecretTokenIssuer.digest`
 - `DeclaredTokenIndex.findByDigest`（初期構成で宣言したトークンの発行元のワークスペースの ID）
 - 求めたワークスペースごとに、`WorkspaceDirectory.findById`、`WorkspaceRepository.find`、`WorkspaceAvailability.of`、利用できるワークスペースの区画の `TokenRepository.findByValueDigest`
-- `TokenAuthentication.identify`（確かめるトークンを決める規則は、この振る舞いだけが持つ）。二つの発行元（`embedded`、`declared`）に渡す値の意味は、[../domains/token.md](../domains/token.md) の「TokenAuthentication」が定める。`embedded` からトークンを得た値は、宣言したトークンの索引を引かず、`declared` に `found: false` を渡す。保持期間を過ぎたトークンは、`null` として渡す
+- `TokenAuthentication.identify`（確かめるトークンを決める規則は、この振る舞いだけが持つ）。二つの発行元（`embedded`、`declared`）に渡す値の意味は、[../domains/token.md](../domains/token.md) の「TokenAuthentication」が定める。`embedded` からトークンを得た値は、宣言したトークンの索引を引かず、`declared` に `found: false` を渡す。`Token.isAddressable` が偽のトークンは、`null` として渡す
 - `Clock.now`、`TokenAuthentication.verify`
 - `TokenUsagePolicy.key`、`UsageLimiter.check`、`UsageLimiter.record`（`verified` で `usageLimit` が `null` でない要求）
 - `Token.shouldRecordUse`（`findByValueDigest` が添えた `lastUsedAt` を渡す）、`TokenRepository.recordUse`（`PartitionReader` から得たリポジトリで呼ぶ）
@@ -302,7 +302,7 @@
 ### 使用するドメインの振る舞い・ポート
 
 - `SecretTokenIssuer.digest`、`DeviceAuthorizationRepository.findByApprovalDigest`
-- `Clock.now`、`DeviceAuthorization.standing`、`DeviceAuthorization.tokenExpiresAt`、`UserCode.format`
+- `Clock.now`、`DeviceAuthorization.isAddressable`、`DeviceAuthorization.standing`、`DeviceAuthorization.tokenExpiresAt`、`UserCode.format`
 - Workspace の、所属ワークスペースを求める手続き（`resolveAccountWorkspaces`。ワークスペースごとの ID、名称、`MemberAccess`）。読むポートと、項目から列を求める規則は、その手続きが定める
 - `DeviceAuthorizationProcess.eligibility`（列のワークスペースごとに、依頼の `grants` と、そのワークスペースの `MemberAccess` を渡す）
 
@@ -326,7 +326,7 @@
 
 - メンバーの認可の手続き（UnitOfWork の前に、選んだワークスペースの区画の `WorkspaceRepository.find`、`AccessPolicyRepository.find`、`MemberRepository.findById` と、設置の区画の `AccountRepository.findById` を読む）
 - `SecretTokenIssuer.digest`、`DeviceAuthorizationRepository.findByApprovalDigest`
-- `Clock.now`、`DeviceAuthorization.approve`（認可の手続きの `granted` のメンバーの、ワークスペース、`MemberId`、`AccountId`、権限の組（`MemberGrant.permissions(grant)`）を渡す）
+- `Clock.now`、`DeviceAuthorization.isAddressable`、`DeviceAuthorization.approve`（認可の手続きの `granted` のメンバーの、ワークスペース、`MemberId`、`AccountId`、権限の組（`MemberGrant.permissions(grant)`）を渡す）
 - `DeviceAuthorizationRepository.save`
 
 ### トランザクション境界
@@ -352,7 +352,7 @@
 ### 使用するドメインの振る舞い・ポート
 
 - `SecretTokenIssuer.digest`、`DeviceAuthorizationRepository.findByApprovalDigest`
-- `Clock.now`、`DeviceAuthorization.deny`、`DeviceAuthorizationRepository.save`
+- `Clock.now`、`DeviceAuthorization.isAddressable`、`DeviceAuthorization.deny`、`DeviceAuthorizationRepository.save`
 
 ### トランザクション境界
 
@@ -377,16 +377,17 @@
 ### 使用するドメインの振る舞い・ポート
 
 - `SecretTokenIssuer.digest`、`DeviceAuthorizationRepository.findByDeviceCodeDigest`
-- `Clock.now`、`DeviceAuthorizationProcess.result`（`approved` でない依頼の結果）
-- `approved` の依頼では、名簿の項目（`approval.workspaceId`）、その区画の `WorkspaceRepository.find`、`AccessPolicyRepository.find`、`MemberRepository.findById`（`approval.member.memberId`）、`AccountRepository.findById`、`Account.isMfaEnabled`、`WorkspaceAvailability.of`、`MemberAuthorization.resolve`、トークンの値の生成（種類は `server`。`approval.workspaceId` を含む値）、`DeviceAuthorizationProcess.redeem`
+- `Clock.now`、`DeviceAuthorization.isAddressable`、`DeviceAuthorizationProcess.result`（`approved` でない依頼の結果）
+- `approved` の依頼では、名簿の項目（`approval.workspaceId`）、その区画の `WorkspaceRepository.find`、`AccessPolicyRepository.find`、`MemberRepository.findById`（`approval.member.memberId`）、`AccountRepository.findById`、`Account.isMfaEnabled`、`WorkspaceAvailability.of`、`MemberAuthorization.resolve`、トークンの値の生成（種類は `server`。`approval.workspaceId` を含む値。`IdGenerator.generate` を呼ばない。発行するトークンの ID は依頼の ID）、`DeviceAuthorizationProcess.redeem`
 - `outcome` が `redeemable` のとき、`DeviceAuthorizationRepository.save`（設置の区画）。続けて、`DeviceAuthorizationProcess.refusal`（確かめ直し）、`TokenRepository.insert`、操作履歴の追記（ワークスペースの区画）
 
 ### トランザクション境界
 
 - **UnitOfWork の要否**: `redeem` が `redeemable` を返した受け取りだけが必要。ほかの受け取りは、UnitOfWork を開かない
-- UnitOfWork の前: 受け取りの値の照合値で依頼を読む。`approved` の依頼は、名簿の項目を読み、名簿で開設済みなら `approval.workspaceId` の区画の `Workspace`、`AccessPolicy`、`Member`、設置の区画のアカウントを読んで、`DeviceMemberStanding` を求める。トークンの値を生成し、`redeem` を適用する
+- UnitOfWork の前: 受け取りの値の照合値で依頼を読む。`approved` の依頼は、名簿の項目を読み、名簿で開設済みなら `approval.workspaceId` の区画の `Workspace`、`AccessPolicy`、`Member`、設置の区画のアカウントを読んで、`MemberTokenStanding` を求める。トークンの値を生成し、`redeem` を適用する
 - 前段。設置の区画。UnitOfWork は、依頼の読み直しと、`redeemed` の依頼の `save`。読み直した依頼に、同じ入力で `redeem` を適用し、読み直した `expectedVersion` で保存する
 - 後段。ワークスペースの区画（`active`。`approval.workspaceId`）。前段の `save` が確定した受け取りだけが行う。UnitOfWork は、名簿の項目、`Workspace`、`AccessPolicy`、`Member`、アカウントの読み直しと、`DeviceAuthorizationProcess.refusal` による確かめ直し、`Token` の `insert`、`AuditLogEntry` の追記。名簿の項目とアカウントは `PartitionReader` で、`Workspace`、`AccessPolicy`、`Member` は文脈のリポジトリで読む
+- 後段でトークンを発行しない受け取り（確定の時点の `ConflictError` の `WORKSPACE_NOT_ACTIVE` と `ALREADY_EXISTS` を含む）の扱いは、[../domains/token.md](../domains/token.md) の「DeviceAuthorizationProcess」が定める。受け取りの後段が復旧の置き換えの後に確定し、置き換えで `approved` の写しに戻った依頼の受け取りは、この `ALREADY_EXISTS` に当たる
 - 区画の順は、[../domains/index.md](../domains/index.md) の「区画をまたぐ手順」が定める
 - 使うリポジトリ: 設置の区画の `deviceAuthorizationRepository`、ワークスペースの区画の `workspaceRepository`、`accessPolicyRepository`、`memberRepository`、`tokenRepository`、`auditLogRepository`。アカウントと名簿の項目は `PartitionReader` で読む
 
@@ -437,7 +438,7 @@
 - `SecretTokenIssuer.workspaceOf`（引き換えの値からワークスペースの ID を取り出す）、`SecretTokenIssuer.digest`
 - 名簿の項目、`WorkspaceRepository.find`、`WorkspaceAvailability.of`
 - 利用できるワークスペースでは、その区画の `PreviewExchangeRepository.findByCodeDigest`、`AccessPolicyRepository.find`、`MemberRepository.findById`（`exchange.member.memberId`）、`AccountRepository.findById`、`Account.isMfaEnabled`、`MemberAuthorization.resolve`、トークンの値の生成（種類は `server`）
-- `Clock.now`、`PreviewExchangeProcess.redeem`
+- `Clock.now`、`PreviewExchange.isAddressable`、`PreviewExchangeProcess.redeem`
 - `outcome` が `redeemable` のとき、`TokenRepository.insert`、`PreviewExchangeRepository.save`、操作履歴の追記
 
 ### トランザクション境界

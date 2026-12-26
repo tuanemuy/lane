@@ -289,7 +289,8 @@ type NotificationReferenceProbe = (next: Schema, forms: FormChanges) => readonly
 - `ApplyRequest.digestOf` は、要求の内容の要約を求める。対象は、要求の `source`、`mode`、`baseSchemaVersion`、`schema`、`migrations` または `lossAcknowledged`。求め方は「正規化した JSON と要約」に従い、どの配列も並べ替えない
 - `AcceptableRequest` は、受け付けられる要求。`planApply` が `planned` で返す値だけがこの型を持つ。`mode` は要求の `mode`、`requestDigest` は `ApplyRequest.digestOf(request)`、`plan` は検証した計画。`Preparation.start` はこの値だけを受けるので、要求と計画と要約は食い違わない
 - 計画は `source` で形が決まり、`mode` を持たない。確定の有無は、`AcceptableRequest` の `mode` が表す。どちらの `mode` の要求も、受け付けるとジョブになる
-- 直接反映の確定の前に確認を求める対象は、要求から求める計画（`planned` で返す `plan`）の `lossyOperations`、`forms.removed`（削除して受付を終了するフォーム）、`forms.changed` の `removedFields`、`references(plan.nextSchema, plan.forms)` が返す不整合となる通知定義の参照。キーを変えたフォームと項目は、`FormChanges` の削除と追加に現れる（「FormChanges」）。`lossAcknowledged` は、これらを確認したことを表す。`lossNotAcknowledged` の `forms` は計画の `forms`、`brokenNotificationReferences` は `references` の結果
+- 直接反映の確定の前に確認を求める対象は、要求から求める計画（`planned` で返す `plan`）の `lossyOperations`、`forms.removed`（削除して受付を終了するフォーム）、`forms.changed` の `removedFields`。キーを変えたフォームと項目は、`FormChanges` の削除と追加に現れる（「FormChanges」）。`lossAcknowledged` は、これらを確認したことを表す。不整合となる通知定義の参照は、確認を求める対象に含めない
+- `lossNotAcknowledged` の `forms` は計画の `forms`、`brokenNotificationReferences` は `references(plan.nextSchema, plan.forms)` の結果。確認を求める対象とともに、不整合となる通知定義の参照を示す
 - `NotificationReferenceProbe` は、反映後のスキーマと `FormChanges` から、不整合となる通知定義の参照（「反映の影響と失敗の理由」の `brokenNotificationReferences` と同じもの）を返す関数。同じ引数から同じ結果を返す。呼び出し側が、通知定義を持つ Form の判定から作って、`source` が `direct` の要求の検証に渡す（[../usecases/schema.md](../usecases/schema.md) の「ほかのドメインとの対応」）
 
 `planApply` は次の順に確かめ、最初に当てはまった理由で拒否する。各段は、二つの軸のどちらか一方だけで、掛かる要求が決まる。掛かる要求は、`ApplyRejection<S, M>` の型と一致する。`schemaInvalid` と `migrationsInvalid` はスキーマ・移行定義の誤りで、既存データが条件を満たさないこと（`ApplyBlocker`）と別に示す。
@@ -2068,7 +2069,7 @@ const SchemaStatus: {
 
 ## エラーの理由コード
 
-`SchemaErrorCode` は、Schema ドメインの理由コードのすべてを列挙する。共通の理由コード（`STALE_VERSION`、`ALREADY_EXISTS`、`SCHEMA_CHANGED`、`SCHEMA_APPLYING`、`WORKSPACE_NOT_ACTIVE`、`INVALID_QUERY`）は [common.md](common.md) が定める。拒否の理由からエラーへの対応は「拒否の理由とエラー」が定める。トランザクション境界は [../usecases/schema.md](../usecases/schema.md) が定める。
+`SchemaErrorCode` は、Schema ドメインの理由コードのすべてを列挙する。共通の理由コード（`STALE_VERSION`、`ALREADY_EXISTS`、`RESTORE_IN_PROGRESS`、`SCHEMA_CHANGED`、`SCHEMA_APPLYING`、`WORKSPACE_NOT_ACTIVE`、`INVALID_QUERY`、`PERMISSION_MISSING`、`ACTOR_NOT_ALLOWED`、`MFA_SETUP_REQUIRED`）は [common.md](common.md) が定める。拒否の理由からエラーへの対応は「拒否の理由とエラー」が定める。トランザクション境界は [../usecases/schema.md](../usecases/schema.md) が定める。
 
 | 種類 | 理由 | 意味 |
 | --- | --- | --- |
@@ -2078,7 +2079,7 @@ const SchemaStatus: {
 | `BusinessRuleError` | `SCHEMA_DRIFT` | 直接反映による食い違いがある状態での、移行定義の適用。食い違う定義と、適用済みとして記録できる移行定義を添える |
 | `BusinessRuleError` | `SCHEMA_STRUCTURE_MISMATCH` | 反映するスキーマのコンテンツの構造が、現行の構造へ未適用の移行定義を順に適用した結果と一致しない。食い違う定義を添える |
 | `BusinessRuleError` | `SCHEMA_RECORD_MISMATCH` | 適用済みとして記録する範囲を適用した結果が、現行スキーマのコンテンツの構造と一致しない。食い違う定義と、記録できる移行定義を添える |
-| `BusinessRuleError` | `SCHEMA_LOSS_NOT_ACKNOWLEDGED` | 確定の前に確認を求める対象（「反映の要求の検証」）を持つ直接反映を、確認なしに要求した。その対象を添える |
+| `BusinessRuleError` | `SCHEMA_LOSS_NOT_ACKNOWLEDGED` | 確定の前に確認を求める対象（「反映の要求の検証」）を持つ直接反映を、確認なしに要求した。その対象と、不整合となる通知定義の参照を添える |
 | `BusinessRuleError` | `MIGRATION_NOT_PENDING` | 適用済みとして記録する範囲の終端が、未適用の移行定義でない |
 | `BusinessRuleError` | `SCHEMA_NEW_IDS_MISMATCH` | 確定に渡した新しい ID が、割り当ての条件に合わない。条件は「モデルとフォームの ID の割り当て」が定める。利用者の入力に由来しない |
 | `BusinessRuleError` | `SCHEMA_JOB_MISMATCH` | 振る舞いに渡したジョブの ID が食い違う。条件は「WorkspaceSchema」の振る舞いと、`SchemaApplyJob.advance` が定める。利用者の入力に由来しない |

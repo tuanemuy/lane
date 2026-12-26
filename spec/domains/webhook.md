@@ -453,10 +453,12 @@ type NotSent =
 type AttemptFailure = Undelivered | NotSent;
 ```
 
-| `kind` | 意味 | 自動の再試行 |
-| --- | --- | --- |
-| `undelivered` | 送って、宛先が通知を受け取らなかった | 自動の試行が残れば行う |
-| `notSent` | 何も送らなかった | 行わない。送信失敗にする |
+| `kind` | 意味 |
+| --- | --- |
+| `undelivered` | 送って、宛先が通知を受け取らなかった |
+| `notSent` | 何も送らなかった |
+
+失敗の後に自動の再試行を行うかどうかは、「試行の結果の記録」の `record` の表だけが定める。
 
 | `reason` | `kind` | 意味 |
 | --- | --- | --- |
@@ -755,8 +757,8 @@ interface WebhookDeliveryRepository
 | `insertMany` | 一つの通知の送信を、一回の呼び出しで保存する。同じ組（通知の ID と宛先の ID）の送信が既にある場合と、渡した列の中に同じ組がある場合は `ConflictError`（理由 `ALREADY_EXISTS`）で、どの送信も保存しない。ポートが担保する。空の列は、何も書かない。書き込みの量は、件数によらず一回。通知と宛先の存在は担保しない |
 | `findById` | 組で一件を返す。対象のコンテンツと宛先が削除されていても返す |
 | `save` | 楽観ロックで保存する。同じ送信への並行した結果の記録、手動再試行、対処の記録は、一方だけが確定する。同じ通知の別の宛先の送信の `save` とは競合しない |
-| `findByRefs` | 渡した組の送信を、`version` とともに、通知の ID、宛先の ID の昇順で返す。渡せる組は `DeliveryBatch.maxTargets` 件以下 |
-| `findByNotification` | 渡した通知のすべての送信を、宛先の ID の昇順で返す。送信が無ければ空の列。`version` を返さない |
+| `findByRefs` | 渡した組の送信を、`expectedVersion` とともに、通知の ID、宛先の ID の昇順で返す。渡せる組は `DeliveryBatch.maxTargets` 件以下 |
+| `findByNotification` | 渡した通知のすべての送信を、宛先の ID の昇順で返す。送信が無ければ空の列。`expectedVersion` を返さない |
 | `findPage` | 下のクエリ要件に従う |
 | `countUnhandled` | 結び付いた区画の、`failed` で未対処の送信の数を返す。`findPage` を `handling: "unhandled"` で呼んだ結果の `count` と一致する |
 | `countPending` | 結び付いた区画の、`pending` の送信の数を返す。ワークスペースの利用終了の前に、送信を終えていない通知を示すために使う |

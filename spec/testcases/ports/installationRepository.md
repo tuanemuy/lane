@@ -1,6 +1,6 @@
 # InstallationRepository
 
-`spec/domains/installation.md` の `InstallationRepository` の契約と、`spec/domains/common.md` のリポジトリに共通する規則を、すべてのアダプターが通すケースで定める。
+`spec/domains/installation.md` の `InstallationRepository` の契約と、`spec/domains/common.md` の `SingletonRepository` とリポジトリに共通する規則を、すべてのアダプターが通すケースで定める。
 
 - 「UoW」は、`WriteScope` に `{ kind: "installation" }` を渡した `UnitOfWorkProvider.run` の `fn`。書き込みは、`fn` が受ける `InstallationContext` の `installationRepository` で行う。「確定」は `fn` の正常終了を指す
 - 前提条件の書き込みは、別の UoW で確定済み。期待結果の読み取りは、UoW の外で、`PartitionReader.installation()` の `installationRepository` で行う
@@ -23,9 +23,9 @@
 |---|---|---|---|
 | TC-ports-installationRepository-05 | 空の設置 | UoW で、`initialConfiguration` が `loading` の `Installation` を `insert` して確定する | `find` が、渡した値と全フィールド（`initialConfiguration` の `status` と `declarationDigest`、`dataVersion`、`update`、`version`、`createdAt`、`updatedAt`）が等しい `entity` と `expectedVersion` を返す |
 | TC-ports-installationRepository-06 | 空の設置 | UoW で、`initialConfiguration` が `settled` の `Installation` を `insert` して確定する | `find` が、`settled` の `Installation` を返す |
-| TC-ports-installationRepository-07 | `Installation` がある | UoW で、`Installation` を `insert` する | `run` が `ConflictError`（理由 `INSTALLATION_EXISTS`）を投げる。`find` は元の `Installation` を返す |
-| TC-ports-installationRepository-08 | `Installation` がある設置と、空の設置 | 一つの UoW で、ほかの集約の `insert` と、`Installation` の `insert`（`Installation` がある設置）、または任意の `expectedVersion` での `save`（空の設置）を行う | `run` が `ConflictError`（理由は、`insert` では `INSTALLATION_EXISTS`、`save` では `STALE_VERSION`）を投げる。ほかの集約の書き込みは反映されない |
-| TC-ports-installationRepository-09 | 空の設置 | 二つの UoW が並行して、それぞれ `Installation` と、ほかの集約を `insert` する | 一方だけが確定する。他方の `run` は `ConflictError`（理由 `INSTALLATION_EXISTS`）を投げ、他方が書いたほかの集約は一件も残らない。`find` は確定した側の値を返す |
+| TC-ports-installationRepository-07 | `Installation` がある | UoW で、`Installation` を `insert` する | `run` が `ConflictError`（理由 `ALREADY_EXISTS`）を投げる。`find` は元の `Installation` を返す |
+| TC-ports-installationRepository-08 | `Installation` がある設置と、空の設置 | 一つの UoW で、ほかの集約の `insert` と、`Installation` の `insert`（`Installation` がある設置）、または任意の `expectedVersion` での `save`（空の設置）を行う | `run` が `ConflictError`（理由は、`insert` では `ALREADY_EXISTS`、`save` では `STALE_VERSION`）を投げる。ほかの集約の書き込みは反映されない |
+| TC-ports-installationRepository-09 | 空の設置 | 二つの UoW が並行して、それぞれ `Installation` と、ほかの集約を `insert` する | 一方だけが確定する。他方の `run` は `ConflictError`（理由 `ALREADY_EXISTS`）を投げ、他方が書いたほかの集約は一件も残らない。`find` は確定した側の値を返す |
 
 ## save
 

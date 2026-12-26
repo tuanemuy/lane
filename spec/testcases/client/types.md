@@ -17,6 +17,6 @@
 | TC-client-types-08 | スキーマ S | `SubmissionIssues<S, "contact">` を導く | キーは、`"name"` と `"note"` の直和 |
 | TC-client-types-09 | スキーマ S | `Reception<S, "contact">` を導く | 受付完了と、理由付きの受付失敗の直和 |
 | TC-client-types-10 | スキーマ S は、派生形式 thumb（`output.format` は `webp`）を定義する | `Content<S, "article">` の cover を導く | 派生形式のキー `"thumb"` の結果を持つ。結果は、配信先、画像形式（`"jpeg"`・`"webp"`・`"avif"`・`"png"` の直和）、幅、高さ、または `null` |
-| TC-client-types-11 | S の lead と、tags の選択肢 b に、`deprecated: true` を宣言したスキーマ | 型を導く | lead のプロパティの宣言と、選択肢 b の宣言は、非推奨の印（`@deprecated`）を持つ。lead と b は、型から除かれない |
+| TC-client-types-11 | S の lead と、tags の選択肢 b に、`deprecated: true` を宣言したスキーマ | 型を導く | lead のプロパティの型と、選択肢 b のリテラルの型は、非推奨の印（`Deprecated<T>`）を持ち、`IsDeprecated` が真になる。title と選択肢 a では偽になる。lead と b は、型から除かれない |
 | TC-client-types-13 | S の title に、文字数の制約と表示名称を宣言したスキーマ | `Content` と `ContentInput` を導く | 型は、S から導いた型と同じ |
 | TC-client-types-14 | スキーマ S を、CMS に反映していない | 型を導き、識別子を求める | 型も識別子も、CMS に接続せずに求まる |

@@ -56,7 +56,7 @@
 | TC-ports-submissionRepository-20 | W1 に S1、W2 に S2 がある | W1 の UoW で `deleteMany([S1, S2])` を呼び、確定する | S1 は `null`。W2 の S2 は残る。ほかの区画の回答は、区画に無い回答として扱う |
 | TC-ports-submissionRepository-22 | W1 に S1、S2 がある | UoW で `deleteMany([S1, S1])` を呼び、確定する | S1 を削除し、S2 は残る |
 | TC-ports-submissionRepository-23 | W1 に S1、S2、S3 がある | 二つの UoW が並行して、`deleteMany([S1, S2])` と `deleteMany([S2, S3])` を行う | どちらの `run` も確定し、`ConflictError` にならない。S1、S2、S3 はどれも `null` |
-| TC-ports-submissionRepository-24 | W1 に、保持期限を過ぎた S1 と、過ぎていない S2 がある | 二つの UoW が並行して、`deleteMany([S1, S2])` と `deleteExpired(now, BoundedDeletion.maxLimit)` を行う | どちらの `run` も確定し、`ConflictError` にならない。S1 と S2 はどちらも `null` |
+| TC-ports-submissionRepository-24 | W1 に、保持期間を過ぎた S1 と、過ぎていない S2 がある | 二つの UoW が並行して、`deleteMany([S1, S2])` と `deleteExpired(now, BoundedDeletion.maxLimit)` を行う | どちらの `run` も確定し、`ConflictError` にならない。S1 と S2 はどちらも `null` |
 | TC-ports-submissionRepository-25 | W1 に S1、S2 がある | 一つの UoW で、別の回答の `insert` と `deleteMany([S1, S2])` を行い、`fn` が例外を投げる | `insert` した回答は `null`。S1 と S2 はどちらも残る。一部だけを削除した結果は無い |
 | TC-ports-submissionRepository-26 | W1 に、`SubmissionBatch.maxTargets` を 1 件超える件数の回答がある | UoW で `deleteMany([])` を呼ぶ。別の UoW で、重複の無い、そのすべての ID を渡して `deleteMany` を呼ぶ | どちらも `SystemError`（`INVALID_QUERY`）になる。どの回答も残る。上限を超える入力を切り詰めない |
 | TC-ports-submissionRepository-28 | W1 に `SubmissionBatch.maxTargets` 件ある | UoW で、そのすべての ID に、そのうち 1 個の重複を加えて `deleteMany` を呼び、確定する | すべてを削除する。上限は、重複を除いた数に適用する |
@@ -118,7 +118,7 @@ A は F1 の `text` の項目のキー、B は F1 の別の `text` の項目の�
 | TC-ports-submissionRepository-67 | F1 の回答が無い | `previewRetention(F1, policy, now)` を呼ぶ | `total` 0、`oldestReceivedAt` と `newestReceivedAt` は `null`、`changing` 0、`expiring` 0 |
 | TC-ports-submissionRepository-68 | F1 に、`receivedAt` が互いに異なる 3 件がある。別に、F2 に 1 件だけがある | `previewRetention(F1, policy, now)` と `previewRetention(F2, policy, now)` を呼ぶ | F1 は `total` 3、`oldestReceivedAt` は最も古い、`newestReceivedAt` は最も新しい `receivedAt`。F2 は `total` 1、どちらの日時もその回答の `receivedAt` |
 | TC-ports-submissionRepository-70 | F1 に、`retention` が 30 日の回答が 2 件、90 日の回答が 1 件ある。F2 に、`retention` が 90 日の回答だけがある | `policy` が 90 日の `previewRetention` を、F1 と F2 について呼ぶ | F1 は `changing` 2、F2 は `changing` 0 |
-| TC-ports-submissionRepository-72 | F1 に、`policy` では `now` に保持期限を過ぎる回答が 2 件、過ぎない回答が 1 件ある | `previewRetention(F1, policy, now)` を呼ぶ | `expiring` 2 |
+| TC-ports-submissionRepository-72 | F1 に、`policy` では `now` に保持期間を過ぎる回答が 2 件、過ぎない回答が 1 件ある | `previewRetention(F1, policy, now)` を呼ぶ | `expiring` 2 |
 | TC-ports-submissionRepository-73 | F1 に、現在の `retention` では期限を過ぎているが、`policy` では過ぎない回答がある | `previewRetention(F1, policy, now)` を呼ぶ | `expiring` 0 |
 | TC-ports-submissionRepository-74 | F1 に 2 件、F2 に 3 件ある | `previewRetention(F1, policy, now)` を呼ぶ | `total` 2。F2 の回答を数えない |
 | TC-ports-submissionRepository-75 | F1 に、`retention` が 30 日の回答がある | `policy` が 90 日の `previewRetention` を呼んだ後、`findById` を呼ぶ | `retention` は 30 日のまま |
@@ -190,7 +190,7 @@ A は F1 の `text` の項目のキー、B は F1 の別の `text` の項目の�
 | ID | 前提条件 | 操作 | 期待結果 |
 |---|---|---|---|
 | TC-ports-submissionRepository-124 | W1 に、送信失敗の S1 と、止まった通知（`SubmissionNotification.stalled` が `waiting` を返す）の S2 がある | UoW で `deleteMany([S1, S2])` を呼び、確定する | S1 と S2 の通知が現れない |
-| TC-ports-submissionRepository-125 | 同上。S1 と S2 は保持期限を過ぎている | UoW で `deleteExpired(now, BoundedDeletion.maxLimit)` を呼び、確定する | S1 と S2 の通知が現れない |
+| TC-ports-submissionRepository-125 | 同上。S1 と S2 は保持期間を過ぎている | UoW で `deleteExpired(now, BoundedDeletion.maxLimit)` を呼び、確定する | S1 と S2 の通知が現れない |
 | TC-ports-submissionRepository-126 | 同上 | UoW で `deleteAll(BoundedDeletion.maxLimit)` を呼び、確定する | S1 と S2 の通知が現れない |
 | TC-ports-submissionRepository-127 | W1 に S1、S2 がある | UoW で `deleteMany([S1])` を呼び、確定する | S2 の通知は、`SubmissionNotificationRepository.findById(S2)` が返す |
 | TC-ports-submissionRepository-128 | S1 の通知を `SubmissionNotificationRepository.findById` で読み、その後に `deleteMany([S1])` を確定した | UoW で、読んだ `expectedVersion` で通知を `save` する | `run` が `ConflictError`（理由 `STALE_VERSION`）を投げる。回答と通知のどちらも `null` のまま |

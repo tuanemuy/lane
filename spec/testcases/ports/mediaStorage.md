@@ -23,13 +23,13 @@
 | ID | 前提条件 | 操作 | 期待結果 |
 |---|---|---|---|
 | TC-ports-mediaStorage-01 | 実体が無い | `get(O(W, M))` を呼ぶ | `null` を返す |
-| TC-ports-mediaStorage-02 | 実体が無い | `put(O(W, M), { bytes })` を呼び、完了の後に `get(O(W, M))` を呼ぶ | `put` は、`ref` が O(W, M) の試みを返す。`get` は `null` を返す。確定していない試みの内容は、実体でない |
+| TC-ports-mediaStorage-02 | 実体が無い | `put(O(W, M), { bytes })` を呼び、完了の後に `get(O(W, M))` を呼ぶ | `put` は、`ref` が O(W, M) の試みを返す。`get` は `null` を返す |
 | TC-ports-mediaStorage-03 | O(W, M) に内容 a の試みがある | 試みを `commit` し、完了の後に `get(O(W, M))` を呼ぶ | `bytes` がバイト列として等しい実体を返す |
 | TC-ports-mediaStorage-04 | 実体が無い | D(W, M, k, g1) に `put` して `commit` し、`get(D(W, M, k, g1))` を呼ぶ | 渡した `bytes` の実体を返す |
 | TC-ports-mediaStorage-05 | 実体が無い | 0x00 から 0xFF のすべての値を含む `bytes` を保管し、`get` する | 内容が等しい `bytes` を返す |
 | TC-ports-mediaStorage-06 | O(W, M) に保管済み | `get` を 2 回呼ぶ | どちらも同じ内容を返す |
 | TC-ports-mediaStorage-07 | O(W, M) に保管済み。確定に使った試みがある | 同じ試みをもう一度 `commit` する | 成功する。`get` は同じ内容を返す |
-| TC-ports-mediaStorage-08 | `Media` の記録が無い | `MediaRepository` を呼ばずに O(W, M) に保管し、`get` する | 渡した内容を返す。`Media` の記録の有無を確かめない |
+| TC-ports-mediaStorage-08 | `Media` の記録が無い | `MediaRepository` を呼ばずに O(W, M) に保管し、`get` する | 渡した内容を返す |
 
 ## ref と実体の対応
 
@@ -48,12 +48,12 @@
 | TC-ports-mediaStorage-17 | O(W, M) に内容 a の試みと内容 b の試みがある。b の試みを `commit` 済み | a の試みを `commit` し、`get` する | `commit` は `ConflictError`（理由 `OBJECT_EXISTS`）を投げる。`get` は内容 b を返す |
 | TC-ports-mediaStorage-18 | 上の `OBJECT_EXISTS` の後。W に、ほかの実体も試みも無い | `removeByWorkspace(W, 10)` を呼ぶ | 1 を返す。取り除いたのは内容 b の実体だけで、拒否した試みの内容は残っていない |
 | TC-ports-mediaStorage-19 | D(W, M, k, g1) に内容 a を保管済み | 同じ `ref` に、内容 b を `put` する | `put` は成功する。`get` は、内容 a を返す |
-| TC-ports-mediaStorage-20 | O(W, M) に内容 a の試みと内容 b の試みがある。b の試みを `commit` 済みで、a の試みを `discard` 済み | a の試みを `commit` する | `ConflictError`（理由 `OBJECT_EXISTS`）を投げる。実体がある `ref` では、試みの内容が無くても `OBJECT_EXISTS` を先に返す。`get` は内容 b を返す |
-| TC-ports-mediaStorage-21 | D(W, M, k, g1) に内容 a を保管済み。同じ `ref` に、同じ内容 a の試みがある | その試みを `commit` する | `ConflictError`（理由 `OBJECT_EXISTS`）を投げる。内容が同じでも拒否する。`get` は内容 a を返す |
-| TC-ports-mediaStorage-22 | D(W, M, k, g1) に保管済み | D(W, M, k, g2) に `put` して `commit` する | 成功する。`ref` が異なれば拒否しない |
+| TC-ports-mediaStorage-20 | O(W, M) に内容 a の試みと内容 b の試みがある。b の試みを `commit` 済みで、a の試みを `discard` 済み | a の試みを `commit` する | `ConflictError`（理由 `OBJECT_EXISTS`）を投げる。`get` は内容 b を返す |
+| TC-ports-mediaStorage-21 | D(W, M, k, g1) に内容 a を保管済み。同じ `ref` に、同じ内容 a の試みがある | その試みを `commit` する | `ConflictError`（理由 `OBJECT_EXISTS`）を投げる。`get` は内容 a を返す |
+| TC-ports-mediaStorage-22 | D(W, M, k, g1) に保管済み | D(W, M, k, g2) に `put` して `commit` する | 成功する |
 | TC-ports-mediaStorage-23 | O(W, M) に内容 a の試みがある | 試みを `discard` し、同じ試みを `commit` する | `discard` は成功する。`commit` は `ConflictError`（理由 `ATTEMPT_NOT_FOUND`）を投げる。`get` は `null` を返す |
-| TC-ports-mediaStorage-24 | O(W, M) に内容 a の試みと内容 b の試みがある | a の試みを `discard` し、b の試みを `commit` して `get` する | 内容 b を返す。`discard` は、ほかの試みを変えない |
-| TC-ports-mediaStorage-25 | O(W, M) に内容 a を保管済み。確定に使った試みがある | その試みを `discard` し、`get` する | `discard` は成功する。`get` は内容 a を返す。確定済みの試みの `discard` は、実体を取り除かない |
+| TC-ports-mediaStorage-24 | O(W, M) に内容 a の試みと内容 b の試みがある | a の試みを `discard` し、b の試みを `commit` して `get` する | 内容 b を返す |
+| TC-ports-mediaStorage-25 | O(W, M) に内容 a を保管済み。確定に使った試みがある | その試みを `discard` し、`get` する | `discard` は成功する。`get` は内容 a を返す |
 | TC-ports-mediaStorage-26 | O(W, M) に内容 a の試みがあり、`discard` 済み | 同じ試みをもう一度 `discard` する | 成功する |
 
 ## 失敗と打ち切り
@@ -63,22 +63,22 @@
 | TC-ports-mediaStorage-27 | 実体が無い。試験用の相手を、`put` の途中で失敗するよう指定している | `put(O(W, M), …)` を呼び、失敗の後に `get(O(W, M))` を呼ぶ | `put` は試みを返さずに失敗する。`get` は `null` を返す |
 | TC-ports-mediaStorage-28 | 上の失敗の後 | 指定を解いて、同じ `ref` に保管し、`get` する | 成功する。`get` は、後に渡した内容を返す |
 | TC-ports-mediaStorage-29 | 実体が無い。応答しないよう指定した試験用の相手がある | `put(O(W, M), …)` を呼び、失敗の後に `get(O(W, M))` を呼ぶ | `put` は、打ち切りの時間の後に `SystemError`（理由 `STORAGE_TIMED_OUT`）で失敗し、試みを返さない。`get` は `null` を返す |
-| TC-ports-mediaStorage-30 | O(W, M) に、打ち切った `put` の内容が届いている | `get(O(W, M))` を呼ぶ | `null` を返す。打ち切った `put` の内容は、後から届いても実体にならない |
+| TC-ports-mediaStorage-30 | O(W, M) に、打ち切った `put` の内容が届いている | `get(O(W, M))` を呼ぶ | `null` を返す |
 | TC-ports-mediaStorage-31 | O(W, M) に、打ち切った `put` の内容が届いている | 指定を解いて、同じ `ref` に内容 b を保管し、`get` する | 成功する。`get` は内容 b を返す |
 | TC-ports-mediaStorage-32 | O(W, M) に、打ち切った `put` の内容が届いている。ほかに W の実体も試みも無い | `remove(O(W, M))` または `removeAll(W, M)` を呼び、続けて `removeByWorkspace(W, 10)` を呼ぶ | `removeByWorkspace` は 0 を返す |
-| TC-ports-mediaStorage-34 | 同上 | `removeByWorkspace(W, 10)` を 2 回呼ぶ | 1 回目は 1、2 回目は 0 を返す。届いた内容は、試み一つの内容として一件に数える |
+| TC-ports-mediaStorage-34 | 同上 | `removeByWorkspace(W, 10)` を 2 回呼ぶ | 1 回目は 1、2 回目は 0 を返す |
 | TC-ports-mediaStorage-35 | O(W, M) への打ち切った `put` の内容が、まだ届いていない。ほかに W の実体も試みも無い | `remove(O(W, M))` または `removeAll(W, M)` を呼び、完了の後に試験用の相手が書き込みを届けてから、`get(O(W, M))` と `removeByWorkspace(W, 10)` を呼ぶ | `get` は `null` を返す。`removeByWorkspace` は 1 を返す |
 | TC-ports-mediaStorage-37 | 同上 | `removeByWorkspace(W, 10)` を呼び、完了の後に試験用の相手が書き込みを届けてから、`get(O(W, M))` と、もう一度 `removeByWorkspace(W, 10)` を呼ぶ | 1 回目の `removeByWorkspace` は 0 を返す。`get` は `null` を返す。2 回目の `removeByWorkspace` は 1 を返す |
-| TC-ports-mediaStorage-38 | O(W, M) に内容 a を保管済み。`get` に応答しないよう指定した試験用の相手がある | `get(O(W, M))` を呼ぶ | 打ち切りの時間の後に `SystemError`（理由 `STORAGE_TIMED_OUT`）で失敗する。実体を返さない |
+| TC-ports-mediaStorage-38 | O(W, M) に内容 a を保管済み。`get` に応答しないよう指定した試験用の相手がある | `get(O(W, M))` を呼ぶ | 打ち切りの時間の後に `SystemError`（理由 `STORAGE_TIMED_OUT`）で失敗する |
 | TC-ports-mediaStorage-39 | O(W, M) に内容 a を保管済み。消去に応答しないよう指定した試験用の相手がある | `remove(O(W, M))`、`removeAll(W, M)`、`removeByWorkspace(W, 10)` を、それぞれ呼ぶ | どれも、打ち切りの時間の後に `SystemError`（理由 `STORAGE_TIMED_OUT`）で失敗する |
-| TC-ports-mediaStorage-40 | 上の打ち切りの後 | 指定を解いて、`remove(O(W, M))` をもう一度呼び、`get(O(W, M))` を呼ぶ | `remove` は成功する。`get` は `null` を返す。打ち切った消去は、同じ呼び出しでやり直せる |
+| TC-ports-mediaStorage-40 | 上の打ち切りの後 | 指定を解いて、`remove(O(W, M))` をもう一度呼び、`get(O(W, M))` を呼ぶ | `remove` は成功する。`get` は `null` を返す |
 | TC-ports-mediaStorage-41 | O(W, M) に内容 a の試みがある。`discard` に応答しないよう指定した試験用の相手がある | 試みを `discard` する | 打ち切りの時間の後に `SystemError`（理由 `STORAGE_TIMED_OUT`）で失敗する。指定を解いた後の `discard` は成功し、その試みの `commit` は `ConflictError`（理由 `ATTEMPT_NOT_FOUND`）を投げる |
 | TC-ports-mediaStorage-42 | O(W, M) に内容 a の試みがある。`commit` に応答しないよう指定した試験用の相手がある | 試みを `commit` する | 打ち切りの時間の後に `SystemError`（理由 `STORAGE_TIMED_OUT`）で失敗する |
-| TC-ports-mediaStorage-43 | O(W, M) に内容 a の試みがある。`commit` に応答せず、打ち切りの後に確定を届けるよう指定した試験用の相手がある | `commit` が打ち切りで失敗した後、試験用の相手が確定を届けてから `get(O(W, M))` を呼ぶ | 内容 a を返す。打ち切った `commit` が後から成り立った結果は、成り立つ時点に呼んだ `commit` と同じ |
+| TC-ports-mediaStorage-43 | O(W, M) に内容 a の試みがある。`commit` に応答せず、打ち切りの後に確定を届けるよう指定した試験用の相手がある | `commit` が打ち切りで失敗した後、試験用の相手が確定を届けてから `get(O(W, M))` を呼ぶ | 内容 a を返す |
 | TC-ports-mediaStorage-44 | O(W, M) に内容 a の試みがある。打ち切った `commit` がまだ届いていない | `remove(O(W, M))`、`removeAll(W, M)`、`removeByWorkspace(W, 10)` のいずれかを呼び、完了の後に試験用の相手が確定を届けてから `get(O(W, M))` を呼ぶ | どれも `null` を返す |
-| TC-ports-mediaStorage-47 | O(W, M) に内容 a の試みがある。打ち切った `commit` がまだ届いていない。ほかに W の実体も試みも無い | 同じ `ref` に内容 b を保管し、完了の後に試験用の相手が確定を届けてから、`get(O(W, M))` と `removeByWorkspace(W, 10)` を呼ぶ | `get` は内容 b を返す。`removeByWorkspace` は 1 を返す。後から成り立った `commit` は、`OBJECT_EXISTS` と同じに、保管済みの実体を変えず、その試みの内容を取り除く |
+| TC-ports-mediaStorage-47 | O(W, M) に内容 a の試みがある。打ち切った `commit` がまだ届いていない。ほかに W の実体も試みも無い | 同じ `ref` に内容 b を保管し、完了の後に試験用の相手が確定を届けてから、`get(O(W, M))` と `removeByWorkspace(W, 10)` を呼ぶ | `get` は内容 b を返す。`removeByWorkspace` は 1 を返す |
 | TC-ports-mediaStorage-48 | O(W, M) に内容 a を保管済み。`remove(O(W, M))`、`removeAll(W, M)`、`removeByWorkspace(W, 10)` のいずれかの打ち切った消去がまだ届いていない | 同じ消去をもう一度呼び、完了の後に同じ `ref` に内容 b を保管し、試験用の相手が消去を届けてから `get(O(W, M))` を呼ぶ | どれも内容 b を返す |
-| TC-ports-mediaStorage-51 | O(W, M) に内容 a の試みがある。`remove(O(W, M))` の打ち切った消去がまだ届いていない | その試みを `commit` し、完了の後に試験用の相手が消去を届けてから `get(O(W, M))` を呼ぶ | `commit` は成功する。`get` は `null` を返す。呼び出しの時点でメディアの保管先にあった試みが後から確定した実体は、後から成り立った消去が取り除く |
+| TC-ports-mediaStorage-51 | O(W, M) に内容 a の試みがある。`remove(O(W, M))` の打ち切った消去がまだ届いていない | その試みを `commit` し、完了の後に試験用の相手が消去を届けてから `get(O(W, M))` を呼ぶ | `commit` は成功する。`get` は `null` を返す |
 
 ## 試みの期限
 
@@ -86,11 +86,11 @@
 |---|---|---|---|
 | TC-ports-mediaStorage-52 | O(W, M) に内容 a の試みがあり、期限の内 | 試みを `commit` し、`get` する | 成功する。`get` は内容 a を返す |
 | TC-ports-mediaStorage-53 | O(W, M) に内容 a の試みがあり、期限を過ぎた | 試みを `commit` し、`get` する | `commit` は `ConflictError`（理由 `ATTEMPT_NOT_FOUND`）を投げる。`get` は `null` を返す |
-| TC-ports-mediaStorage-54 | O(W, M) に内容 a の試みがあり、期限を過ぎた。ほかに W の実体も試みも無い | `removeByWorkspace(W, 10)` を呼ぶ | 0 を返す。期限を過ぎた試みの内容は、件数に入らない |
+| TC-ports-mediaStorage-54 | O(W, M) に内容 a の試みがあり、期限を過ぎた。ほかに W の実体も試みも無い | `removeByWorkspace(W, 10)` を呼ぶ | 0 を返す |
 | TC-ports-mediaStorage-55 | O(W, M) に内容 a の試みがあり、期限を過ぎた | 試みを `discard` する | 成功する |
 | TC-ports-mediaStorage-56 | O(W, M) に内容 a の試みと内容 b の試みがある。b の試みを `commit` 済みで、a の試みだけが期限を過ぎた | a の試みを `commit` する | `ConflictError`（理由 `OBJECT_EXISTS`）を投げる。`get` は内容 b を返す |
 | TC-ports-mediaStorage-57 | O(W, M) に、打ち切った `put` の内容が届いていて、届いてから期限を過ぎた。ほかに W の実体も試みも無い | `removeByWorkspace(W, 10)` を呼ぶ | 0 を返す |
-| TC-ports-mediaStorage-58 | O(W, M) に内容 a を保管済み。保管してから、試みの期限と同じ時間が過ぎた | `get(O(W, M))` と `removeByWorkspace(W, 10)` を呼ぶ | `get` は内容 a を返す。`removeByWorkspace` は 1 を返す。実体は期限を持たない |
+| TC-ports-mediaStorage-58 | O(W, M) に内容 a を保管済み。保管してから、試みの期限と同じ時間が過ぎた | `get(O(W, M))` と `removeByWorkspace(W, 10)` を呼ぶ | `get` は内容 a を返す。`removeByWorkspace` は 1 を返す |
 | TC-ports-mediaStorage-59 | O(W, M) に内容 a の試みと内容 b の試みがある。a の試みだけが期限を過ぎた | b の試みを `commit` し、`get` する | 成功する。`get` は内容 b を返す |
 
 ## remove
@@ -101,9 +101,9 @@
 | TC-ports-mediaStorage-61 | O(W, M) の実体が無い。一度も保管していない場合と、`remove` 済みの場合を確かめる | `remove(O(W, M))` を呼ぶ | 成功する |
 | TC-ports-mediaStorage-63 | O(W, M)、D(W, M, k, g1)、D(W, M, k, g2) に保管済み | `remove(D(W, M, k, g1))` を呼ぶ | `get(O(W, M))` と `get(D(W, M, k, g2))` は、保管した内容を返す |
 | TC-ports-mediaStorage-64 | D(W, M, k, g1) に内容 a を保管し、`remove` 済み | 同じ `ref` に内容 b を保管し、`get` する | 成功する。`get` は内容 b を返す |
-| TC-ports-mediaStorage-65 | D(W, M, k, g1) に内容 a の試みがある | `remove(D(W, M, k, g1))` を呼び、その試みを `commit` する | `commit` は `ConflictError`（理由 `ATTEMPT_NOT_FOUND`）を投げる。`get` は `null` を返す。`remove` は、確定していない試みの内容も取り除く |
-| TC-ports-mediaStorage-66 | D(W, M, k, g1) に内容 a を保管済み。確定に使った試みがある | `remove(D(W, M, k, g1))` を呼び、その試みをもう一度 `commit` する | `ConflictError`（理由 `ATTEMPT_NOT_FOUND`）を投げる。`get` は `null` を返す。取り除いた実体は、同じ試みから戻らない |
-| TC-ports-mediaStorage-67 | D(W, M, k, g1) と D(W, M, k, g2) に、それぞれ試みがある | `remove(D(W, M, k, g1))` を呼び、D(W, M, k, g2) の試みを `commit` する | `commit` は成功する。`remove` は、ほかの `ref` の試みを取り除かない |
+| TC-ports-mediaStorage-65 | D(W, M, k, g1) に内容 a の試みがある | `remove(D(W, M, k, g1))` を呼び、その試みを `commit` する | `commit` は `ConflictError`（理由 `ATTEMPT_NOT_FOUND`）を投げる。`get` は `null` を返す |
+| TC-ports-mediaStorage-66 | D(W, M, k, g1) に内容 a を保管済み。確定に使った試みがある | `remove(D(W, M, k, g1))` を呼び、その試みをもう一度 `commit` する | `ConflictError`（理由 `ATTEMPT_NOT_FOUND`）を投げる。`get` は `null` を返す |
+| TC-ports-mediaStorage-67 | D(W, M, k, g1) と D(W, M, k, g2) に、それぞれ試みがある | `remove(D(W, M, k, g1))` を呼び、D(W, M, k, g2) の試みを `commit` する | `commit` は成功する |
 
 ## removeAll
 

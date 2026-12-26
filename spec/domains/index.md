@@ -264,7 +264,7 @@ Schema ドメインのスキーマ・移行定義・識別子・検証・差分�
 
 | 種類 | 意味 |
 | --- | --- |
-| `BusinessRuleError` | 集約の状態に依る規則の違反、利用者の入力に由来しない値の不変条件の違反、値オブジェクトの生成では確かめない、入力の定義の間の整合の違反（スキーマの定義どうしの不整合、移行定義どうしの不整合など、個々の値は形に合うが、組として成り立たない入力） |
+| `BusinessRuleError` | 集約の状態に依る規則の違反、利用者の入力に由来しない値の不変条件の違反、値オブジェクトの生成では確かめない、入力の定義の間の整合の違反（スキーマの定義どうしの不整合、移行定義どうしの不整合など、個々の値は形に合うが、組として成り立たない入力）、ログイン済みの本人確認の照合の失敗（再ログインを求めない） |
 | `ValidationError` | 入力の形の誤りと、利用者の入力から値オブジェクトを作るときの違反（メールアドレス、名前、パスワード、検索の条件など）。項目ごとの理由を持つ |
 | `NotFoundError` | 対象が存在しない。許可されていないワークスペースの対象も含む。対象の種類（[common.md](common.md) の「エラー」の `NotFoundTarget`）と、利用者が指定したキーのうち、存在しないものをすべて持つ。一度きりの値（[common.md](common.md) の「期限つきの一度きりの値」）で引く対象（回復依頼、招待、引き換えの値など）は、対象の種類だけを持ち、キーを持たない |
 | `ConflictError` | 楽観ロックの競合、一意性・参照整合性・公開内容の整合性の違反、`WriteScope` の条件を満たさないこと（確定の時点でスキーマが変わった、ワークスペースが `active` でない）、復旧の置き換えと重なった呼び出しと UnitOfWork |
@@ -511,7 +511,7 @@ UnitOfWork の確定の時点の `ConflictError` の写し方は、入口の種�
 | 表示アプリへの通知の再試行 | Webhook | `retryDueDeliveries` | 送る時期を過ぎた送信待ちを送る（Webhook の `WebhookDelivery.isOverdue`） | 開設済み | 1 分 |
 | 履歴の版の整理 | Content | `cleanUpExpiredRevisions` | 保持方針の期限を過ぎた履歴の版を削除する（Content の「ContentRetentionPolicy」） | 開設済み | 1 日 |
 | ごみ箱の完全削除 | Content | `purgeExpiredTrash` | 保持方針の期限を過ぎたごみ箱のコンテンツを完全削除する（Content の「ContentRetentionPolicy」） | 開設済み | 1 日 |
-| 回答の自動整理 | Form | `purgeExpiredSubmissions`、`disposeRemovedFormSettings` | 保持期限を過ぎた回答と、回答が残らない削除済みフォームの運用設定を削除する | 開設済みと終了中 | 1 日 |
+| 回答の自動整理 | Form | `purgeExpiredSubmissions`、`disposeRemovedFormSettings` | 保持期間を過ぎた回答と、回答が残らない削除済みフォームの運用設定を削除する | 開設済みと終了中 | 1 日 |
 | 止まった通知の検出 | Form | `detectStalledNotifications` | 止まった通知（`SubmissionNotification.stalled`）を進める | 開設済み | 5 分 |
 | 編集中の記録の掃除 | Content | `cleanUpEditingPresence` | 失効した `EditingPresence` を削除する | 区画に結び付かない。ワークスペースごとに分けない | 1 時間 |
 | 止まった反映の検出 | Schema | `failStalledSchemaApplies` | 止まった反映と事前確認を失敗させる | 開設済み | 5 分 |
@@ -524,7 +524,7 @@ UnitOfWork の確定の時点の `ConflictError` の写し方は、入口の種�
 - 期限切れの記録の掃除の対象と手順は、[common.md](common.md) の「期限つきの一度きりの値」が定める
 - 定期ジョブの名前は、この表の名前が正。各ドメインの文書は、定期ジョブをこの名前で指す。定期ジョブの一回は「起動」、運用コマンドの一回は「実行」と呼ぶ
 - 「止まった」の判定（閾値と回数）は、Form の `SubmissionNotification`、Media の `DerivativePolicy`、Schema の `ApplyStall` だけが定める。止まった対象の進め方は、各定期ジョブのユースケースと、そのドメインの節（Form の `SubmissionNotification`、Media の `DerivativePolicy`、Schema の `SchemaApplyJob`）が定める。表示アプリへの通知の自動の再試行の回数と間隔は、Webhook の `DeliveryPolicy` だけが定める
-- バックアップの取得は、ホスティング運営者が、自分の環境で運用コマンド「バックアップを取得する」を定期的に起動して行う
+- バックアップの取得は、ホスティング運営者が、自分の環境で運用コマンド「バックアップを取得する」を定期的に実行して行う
 
 ## パッケージ
 

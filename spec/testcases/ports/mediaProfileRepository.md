@@ -35,8 +35,8 @@
 | TC-ports-mediaProfileRepository-06 | M のメディアと管理情報がある。v を得た後、別の UnitOfWork が `save` を確定した | v とともに `save` する | `ConflictError`（`STALE_VERSION`）になる。`findById(M)` は、先に確定した値を返す |
 | TC-ports-mediaProfileRepository-07 | M のメディアと管理情報がある。二つの処理が、同じ `expectedVersion` を得た | 並行する二つの UnitOfWork が、それぞれ名称の違う `describe` の結果を `save` する | 一方だけが確定し、もう一方は `ConflictError`（`STALE_VERSION`）になる。`findById(M)` は、確定した側の値を返す |
 | TC-ports-mediaProfileRepository-08 | M のメディアと管理情報がある。v を得た後、`MediaRepository.delete` で M を削除した | v とともに `save` する | `ConflictError`（`STALE_VERSION`）になる。`findById(M)` は `null` を返す |
-| TC-ports-mediaProfileRepository-09 | M の非公開のメディアと管理情報がある。二つの処理が、`Media` と管理情報の `expectedVersion` をそれぞれ得た | 並行する二つの UnitOfWork の、一方が管理情報の `save` を、もう一方が M の公開使用の記録と `MediaRepository.publishMany([M], t)` を呼ぶ | 両方が確定する。`Media` の保存とは競合しない |
-| TC-ports-mediaProfileRepository-10 | W の区画に `Workspace` を確定していない。M のメディアと管理情報がある | W の UnitOfWork（条件は `none`）で、`describe` の結果を `save` する | 確定する。リポジトリは `Workspace` の状態を見ない |
+| TC-ports-mediaProfileRepository-09 | M の非公開のメディアと管理情報がある。二つの処理が、`Media` と管理情報の `expectedVersion` をそれぞれ得た | 並行する二つの UnitOfWork の、一方が管理情報の `save` を、もう一方が M の公開使用の記録と `MediaRepository.publishMany([M], t)` を呼ぶ | 両方が確定する |
+| TC-ports-mediaProfileRepository-10 | W の区画に `Workspace` を確定していない。M のメディアと管理情報がある | W の UnitOfWork（条件は `none`）で、`describe` の結果を `save` する | 確定する |
 
 ## findByIds
 
@@ -48,7 +48,7 @@
 | TC-ports-mediaProfileRepository-14 | W の区画に何も確定していない | `findByIds([M1])` を呼ぶ | 空の列を返す |
 | TC-ports-mediaProfileRepository-15 | W に M1 と M2 のメディアと管理情報がある | `findByIds([M1, M1, M2])` を呼ぶ | M1 と M2 の 2 件を返す。M1 を一度だけ返す |
 | TC-ports-mediaProfileRepository-16 | W にメディアと管理情報が、上限の件数だけある | その全件の ID を渡して `findByIds` を呼ぶ | 上限の件数を返す |
-| TC-ports-mediaProfileRepository-17 | W にメディアと管理情報が、上限より 1 件多くある | その全件の ID を渡して `findByIds` を呼ぶ | `SystemError`（`INVALID_QUERY`）を投げる。上限の件数に切り詰めない |
+| TC-ports-mediaProfileRepository-17 | W にメディアと管理情報が、上限より 1 件多くある | その全件の ID を渡して `findByIds` を呼ぶ | `SystemError`（`INVALID_QUERY`）を投げる |
 
 ## 削除
 

@@ -1,427 +1,28 @@
 # 引き継ぎ
 
-この spec は、独立した読みの予算に達して止めた（17 周目の読みの反例 46 件が、16 周目の 44 件から減らなかった）。17 周目の読みの反例のうち、実装の挙動を分ける 16 件は、読み直さずに代案で直した。残りを「残る反例」に、申し送りを「申し送り」に置く。引用の行番号は、この文書を置いたときの spec のもの。
+この文書は、spec の範囲ごとの状態と、実装する側へ渡す申し送りを持つ。「残る反例」は、範囲の読みが返した反例の直しの状態と、Implementation Ready になった範囲を示す。「申し送り」は、1 か所にしか効かない問いを示す。引用の行番号は、その引用を読んだ時点の spec のもの。
 
 ## 残る反例
 
-「残る反例」があるあいだ、spec は範囲ごとにしか Implementation Ready にならない。範囲に取りかかる前に、その範囲の残る反例を直し、範囲のファイルと範囲が参照する上流の節を新しい読み手に読ませる。読み手が反例ゼロを返した範囲を、下の「Implementation Ready になった範囲」に記録する。全範囲が Implementation Ready になったら、この節を消す。
+2026-10-21 に範囲の読みを行い、各範囲の反例を直した。各範囲の読み手の確認を待つ。直していない反例は、表の「状態」に示す。読み手が反例ゼロを返した範囲を、下の「Implementation Ready になった範囲」に記録する。全範囲が Implementation Ready になったら、この節を消す。
 
-出どころは、引用された記述が 17 周目の読みの直前の直し（16 周目の反例の直し）で足された・変えられたものを「直しが生んだもの」、技術設計を規則・例・配線の層へ移したときに生まれたものを「層の移行が生んだもの」、それより前からあるものを「前からあったもの」とする。
-
-| 範囲 | 残る反例 | 直しが生んだもの | 層の移行が生んだもの | 前からあったもの |
-| --- | --- | --- | --- | --- |
-| 体験設計の層 | 6 | 0 | 0 | 6 |
-| flows と共通の型 | 1 | 0 | 1 | 0 |
-| Content | 2 | 0 | 0 | 2 |
-| Schema | 3 | 0 | 0 | 3 |
-| Form | 6 | 1 | 1 | 4 |
-| Webhook と入口 | 1 | 0 | 0 | 1 |
-| Identity と Workspace | 3 | 0 | 1 | 2 |
-| Token と Audit | 4 | 0 | 0 | 4 |
-| Media | 0 | 0 | 0 | 0 |
-| Installation | 4 | 0 | 0 | 4 |
-| 計 | 30 | 1 | 3 | 26 |
+| 範囲 | 範囲の読みの反例 | 状態 |
+| --- | --- | --- |
+| 体験設計の層 | 9 | 直した。読み手の確認待ち |
+| flows と共通の型 | 13 | 直した。読み手の確認待ち |
+| Content | 8 | 直した。読み手の確認待ち |
+| Schema | 1 | 直した。読み手の確認待ち |
+| Form | 4 | 直した。読み手の確認待ち |
+| Webhook と入口 | 3 | 直した。読み手の確認待ち |
+| Identity と Workspace | 4 | 直した。読み手の確認待ち |
+| Token と Audit | 4 | 3 件を直した。`DeviceAuthorizationProcess.redeem` が使うトークンの ID の出どころは、決めた直しが依頼の `id` を前提にする不変条件と食い違うため直していない。読み手の確認待ち |
+| Media | 3 | 直した。読み手の確認待ち |
+| Installation | 3 | 直した。読み手の確認待ち |
+| 計 | 52 | |
 
 ### Implementation Ready になった範囲
 
 なし
-
-### 体験設計の層
-
-#### 残る反例 01
-
-- 条件: 1
-- 効く範囲: scenario の content-editing（EDIT-13）、pages の P10
-- 出どころ: 前からあったもの
-- 読み手の引用:
-
-  > **C7.1-01 の「公開」などの単位の実行者・日時を、現在の内容については確かめられない**
-  > - 契約 `spec/review/contract.md:254`「下書きの保存・公開・下書きの破棄・公開取り消し・復元・移行・値の書き換えなど、利用者が理解できる単位で履歴を確認できる。公開内容だった版と下書きだった版を区別でき、実行者、日時、変更内容を確認し」
-  > - `spec/scenario/content-editing.md:321`「現在の下書きと公開内容は版ではない。」、同 324 行「CMS は、版の内容とあわせて、その内容を作った操作の種類、実行者、日時を示す。」。`spec/pages/index.md:326` の P10 も版だけを一覧する
-  > - 落ちている場所: EDIT-13 と P10。最初の公開（置き換える公開内容が無い）や最後の下書きの保存は、版を作らないので、その操作の実行者と日時は、後の操作で版になるまでどの画面にも現れない（下流の `domains/content.md:118` は `produced` を持つが、それを示すユースケースの出力も無い）
-  > - 代案: EDIT-13 の手順 2 に「一覧の先頭に、現在の下書きと公開内容を、それを作った操作の種類・実行者・日時とともに示す」を加え、P10 の機能に同じ一行を加える
-
-#### 残る反例 02
-
-- 条件: 1
-- 効く範囲: scenario の schema-migration
-- 出どころ: 前からあったもの
-- 読み手の引用:
-
-  > **C6.1-05 前半と C6.1-07 の「同じデータからは同じ結果」が scenario に無い**
-  > - 契約 `spec/review/contract.md:198`「同じ移行定義からは環境や時刻によらず同じ操作の並びを得る」、同 200 行「同じ移行定義の列を複数のワークスペースへ適用でき、同じデータからは同じ結果になる」
-  > - scenario で対応するのは `spec/scenario/schema-migration.md:18`「同じスキーマと移行定義の列を、トークンを切り替えて複数のワークスペースへ反映できる。」だけで、結果が環境・時刻・ワークスペースによらないことはどのシナリオにも書かれていない（下流の `domains/schema.md:1750`「同じデータに同じ列を適用した結果は、ワークスペースによらない」は契約から直接引いている）
-  > - 代案: SMIG の「共通の前提」に「同じ移行定義からは、環境と時刻によらず同じ操作の並びを得る。同じデータに同じ列を適用すると、ワークスペースによらず同じ結果になる」を一行加える
-
-#### 残る反例 03
-
-- 条件: 1
-- 効く範囲: scenario の form-operation
-- 出どころ: 前からあったもの
-- 読み手の引用:
-
-  > **C8.2-09 の「エラー情報」が scenario に無い**
-  > - 契約 `spec/review/contract.md:295`「通常のログ、操作履歴、エラー情報へ回答本文や連絡先を記録しない」
-  > - scenario で対応するのは `spec/scenario/hosting.md:13`「運用コマンドの出力と通常のログは、…回答の入力内容を含まない。」と `spec/scenario/workspace-admin.md:324`「操作履歴は、…フォーム回答の入力内容を含まない。」だけで、エラー情報（受付失敗の応答、送信失敗の理由、反映の失敗の理由など）に回答の入力内容を含めないことは書かれていない（下流の `domains/form.md:35` は扱っている）
-  > - 代案: `form-operation.md` の「共通の規則」に「CMS が示すエラーと失敗の理由は、回答の入力内容と連絡先を含まない」を加える
-
-#### 残る反例 04
-
-- 条件: 1
-- 効く範囲: scenario の content-editing（EDIT-17）、pages の P10・P08・P11・P13
-- 出どころ: 前からあったもの
-- 読み手の引用:
-
-  > **P10 の版の削除の確認から、EDIT-17 の確認の項目が落ちている**
-  > - 上流 `spec/scenario/content-editing.md:425`「削除した版は、確認、比較、復元ができなくなること」。同 427 行「対象の版が使用しているメディアと、必須の参照または本文のリンクで参照しているコンテンツ」
-  > - 下流 `spec/pages/index.md:331`「対象の版ごとの操作の種類、実行者、日時、…、対象の版が使用するメディアと参照するコンテンツ、削除の後に残る使用・参照を確認で示す」。「確認、比較、復元ができなくなること」が無く、参照の範囲も「必須の参照または本文のリンク」から「参照するコンテンツ」に変わっている。P08・P11・P13 は版を対象に加えたときに「P10 の版の削除の確認と同じ内容」を示すので、同じ欠落を引き継ぐ
-  > - 代案: P10 の当該の機能を「確認の内容は EDIT-17 の手順 3 に従う」に置き換える（条件 7 の 1 と同じ直し方）
-
-#### 残る反例 05
-
-- 条件: 4
-- 効く範囲: scenario の app-integration・hosting・workspace-admin と共通の規則（index）
-- 出どころ: 前からあったもの
-- 読み手の引用:
-
-  > **表示アプリへの通知の秘密情報に語が三つあり、「通知設定」が二つのものを指す**
-  > - `spec/scenario/app-integration.md:307`「表示アプリは、通知設定の秘密情報で、通知が CMS から届いたものであることを確かめる」
-  > - `spec/scenario/hosting.md:97`「表示アプリへの通知の宛先の秘密情報」
-  > - `spec/scenario/index.md:62`「秘密情報（認証情報、通知設定の秘密情報）」
-  > - 一方で `spec/scenario/index.md:20`「通知設定の権限 | 通知先、通知定義、送信接続設定の変更、…」は、フォームの通知の設定を「通知設定」と呼ぶ。「通知設定の秘密情報」が表示アプリへの通知の秘密情報なのか、通知設定の権限が扱う送信接続設定の認証情報なのかが、語から決まらない
-  > - 代案: 表示アプリへの通知の秘密情報を「表示アプリへの通知の秘密情報」の一語にそろえ、app-integration.md 307 行、index.md 62 行、workspace-admin.md 324 行を置き換える
-
-#### 残る反例 08
-
-- 条件: 7
-- 効く範囲: scenario の content-editing・publishing・form-operation、pages の P09・P10・P17
-- 出どころ: 前からあったもの
-- 読み手の引用:
-
-  > **確認の内容が scenario と pages の 2 か所に別々に書かれている**
-  > - 例: EDIT-17 の確認（`spec/scenario/content-editing.md:423-428`）と P10 の版の削除の確認（`spec/pages/index.md:331`）。PUB-03 の確認（`spec/scenario/publishing.md:96-101`）と P09 の公開取り消し（`spec/pages/index.md:297`）。FORM-08 の確認（`spec/scenario/form-operation.md:226-230`）と P17 の削除（`spec/pages/index.md:488`）。一方で P19 は「メンバーの利用を解除する。確認の内容は WS-03 に従う」（`spec/pages/index.md:533`）と参照で書く
-  > - 既に食い違いが出ている（条件 1 の 4）。scenario の確認の項目を一つ足すと、pages の書き写しも直す必要があり、改訂が 2 層に広がる
-  > - 代案: pages の確認の内容は、P19 と同じく「確認の内容は <シナリオ> の手順 N に従う」とし、scenario だけが列挙する。条件 4 の 2（版を残す規則を EDIT-13 と各操作の 2 か所に書いている）も同じ構造で、同じ直し方で消える
-
-### flows と共通の型
-
-#### 残る反例 09
-
-- 条件: 2
-- 効く範囲: Common（testcases/common）、Form、Webhook
-- 出どころ: 層の移行が生んだもの
-- 読み手の引用:
-
-  > 共通の規則「確認した回」を、ユースケーステストで展開している（層の表の testcases の「書かない」の「共通の規則を展開した行」に当たる）。
-  > - 規則の定義元（共通の規則）: `spec/domains/common.md` 153 行「確認した回。手動再試行と対処の記録は、メンバーが対象を選んだときに確認した送信の回（確認した回）を添える。……その送信は、手動再試行では、先に始まった一件の再試行として扱い、二通目を送らず、受け付けない対象に数えない。対処の記録では、送信失敗でない送信として受け付けない」
-  > - 共通の規則の代表を置くファイルが、展開先を名指ししている: `spec/testcases/common/FailureHandling.md` 3 行「確認した回の扱いは、手動再試行と対処の記録のユースケースのテストが持つ」
-  > - 展開した行: `spec/testcases/form/retryNotifications.md` 11 行（`TC-form-retryNotifications-07`）、`spec/testcases/webhook/requestDeliveryRetry.md` 11 行（`TC-webhook-requestDeliveryRetry-06`）、`spec/testcases/webhook/markDeliveryFailureHandled.md` 10 行（`TC-webhook-markDeliveryFailureHandled-05`）。`spec/index.md` 64 行は「各ユースケーステストは、この展開を持たない」と定める
-  > - 代案: 代表の 1 行を `testcases/common/FailureHandling.md` に置き、ユースケーステストからは外す。回の型（Form の `attempt`、Webhook の `retryRound`）ごとに例が要るなら、`common.md` の規則を「各ドメインの `requestRetry`・`markHandled` が定める」に移し、規則を共通から外す
-
-### Content
-
-#### 残る反例 13
-
-- 条件: 1
-- 効く範囲: Content
-- 出どころ: 前からあったもの
-- 読み手の引用:
-
-  > **参照先のモデルの不適合（`referenceMismatch`）の規則に、代表のテストケースが無い。**
-  > - 上流: `spec/domains/content.md:1079`「コンテンツ参照 | 参照先が `targets` にあり、その `modelId` が、項目の `models` のどのモデルの ID でもない | 型を満たさない入力エラー（`referenceMismatch`）」。シナリオの異常系 `spec/scenario/content-editing.md:180`「**許可していないモデル**: スキーマの反映で参照を許可するモデルが縮小され、保存済みの参照先が許可の外になった場合、編集画面は入力エラーとして示す。」。契約 C5.3-06「型を満たさない入力エラー（必須項目の欠落、値の種類・選択肢・参照先の不適合）のある下書きは返さず」
-  > - 落としている下流: `spec/testcases/content/` のどのファイルにも、`referenceMismatch` が生じる例（許可の外のモデルを参照する値の保存、許可するモデルを縮小する移行の後の下書きの入力エラー、その下書きの公開の拒否）が無い。`spec/testcases/schema/commitSchemaApply.md:30`（TC-schema-commitSchemaApply-24）は「下書きの参照の値は変わらない」だけを確かめ、入力エラーを確かめない。`referenceMismatch` が現れるのは `spec/testcases/ports/contentRepository.md` の前提条件だけ
-  > - 代案: `saveDraft.md` か `ContentMigration.migrateContent.md` に、許可の外のモデルのコンテンツを指す参照が `referenceMismatch` の入力エラーとして下書きに残る行を一つ置く
-
-#### 残る反例 14
-
-- 条件: 7
-- 効く範囲: Content
-- 出どころ: 前からあったもの
-- 読み手の引用:
-
-  > **単一モデルと公開内容の参照の条件が、不変条件とポートの拒否の表に別々に書かれている。**
-  > - `spec/domains/content.md:239`「単一モデルは、通常の管理対象にコンテンツを一つまで持つ。ごみ箱のコンテンツは数えない」と、`spec/domains/content.md:1974`「`SINGLE_EXISTS` | `cardinality` が `single` のコンテンツが、同じ `modelId` の通常の管理対象に二つ以上ある。ごみ箱のコンテンツは数えない」
-  > - `spec/domains/content.md:234`「公開内容の保護する参照は、同じワークスペースの、通常の管理対象にある公開中のコンテンツを指す」と、`spec/domains/content.md:1976`「`REFERENCE_NOT_PUBLISHED` | 公開内容が、保護する参照の記録で、通常の管理対象の公開中のコンテンツでないものを参照する」
-  > - 同じ表の `UNIQUE_VALUE_TAKEN`（`spec/domains/content.md:1975`「一意な値が重複する（「Content」の「不変条件」）」）は不変条件を参照するだけなので、三つの行で書き方が割れている。次に「ごみ箱のコンテンツも数える」「ごみ箱の参照先を許す」のような要求が来ると、二か所を直す必要があり、片方だけを直すと事前の確認と確定の時点の拒否が食い違う
-  > - 代案: 二つの行も「「Content」の「不変条件」の単一モデルの条件に反する」「「Content」の「不変条件」の公開内容の保護する参照の条件に反する」と、不変条件を参照する形にする
-
-### Schema
-
-#### 残る反例 16
-
-- 条件: 2
-- 効く範囲: Schema
-- 出どころ: 前からあったもの
-- 読み手の引用:
-
-  > ドメインが定める事柄をユースケースが書き写している（層の表の usecases の「書かない」にある「ドメインの規則の書き写し」に当たる）。
-  > - `spec/usecases/schema.md:377`「新しい ID は、`WorkspaceSchema.requiredIds` が返した個数の `ModelId` と `FormId` と、確定の操作の ID 一つを `IdGenerator.generate` で作り、`NewIds` として `commit` に渡す（…）。`SchemaVersionRecord.ofCommit` には、`commit` に渡した準備済みのジョブと、`commit` が返した `WorkspaceSchema` を渡す。」
-  > - 同じ内容の定義元は `spec/domains/schema.md:392`「`NewIds` は、呼び出し側が、`requiredIds` が返した個数の `ModelId` と `FormId` と、確定の操作の ID（`operationId`）を一つ作って `commit` に渡す。」と `spec/domains/schema.md:540`「`ofCommit` は、`commit` に渡した準備済みのジョブ（`job`）と、`commit` が返した `WorkspaceSchema`（`committed`）から記録を作る。」
-  > - 同じ形がもう一か所ある。`spec/usecases/schema.md:489`「適用中の反映は、読んだ `WorkspaceSchema` の `state.jobId` のジョブを `findById` で読み、`WorkspaceSchema.inProgressApply` に渡して求める。」は、`spec/domains/schema.md:145`「`job` は、`ws.state.jobId` のジョブを読んだ結果（無ければ `null`）。」と同じことを述べている。
-  > - 代案: 呼び出し側の手順は usecases にだけ残す。ドメインには「ID は振る舞いの外で作る」と引数の意味だけを書く。または逆に、usecases の文を削ってドメインの節を参照する。
-
-#### 残る反例 17
-
-- 条件: 7
-- 効く範囲: Schema
-- 出どころ: 前からあったもの
-- 読み手の引用:
-
-  > 確定でほかのドメインへ渡す値を、usecases の二か所に別々に書いている。この節が唯一の定義元だと宣言しているのに、確定の節がもう一度定義している。
-  > - `spec/usecases/schema.md:116`「受け渡しは、このファイルのユースケースが行い、対応は、この節だけが定める。」
-  > - `spec/usecases/schema.md:127`「| Schema → Content | ジョブの ID | `ContentStagingArea.promote` の `jobId` |」と `:128`「| Schema → Content | ジョブの ID、確定の操作の ID（`NewIds.operationId`）、ジョブの `actor`、反映後の版、反映後の `WorkspaceSchema.modelIds` | `PublicationLedgerRepository.appendStaged` の `jobId`、`MigrationRecordHeader`（操作の ID、実行者、スキーマの版）、`modelIds`。…」
-  > - `spec/usecases/schema.md:388`「`ContentStagingArea.promote` には、ジョブの ID を渡す。`PublicationLedgerRepository.appendStaged` には、ジョブの ID と、`MigrationRecordHeader`（`NewIds.operationId`、ジョブの `actor`、反映後の版）と、`commit` が返した `WorkspaceSchema` の `modelIds` を渡す。」
-  > - 次に来そうな要求として、記録のヘッダーに項目が一つ増える場合を考える。この改訂では二か所を直す必要があり、片方を直し忘れると食い違う。
-  > - 代案: 388 行目の引数の列挙を削り、「渡す値は『ほかのドメインとの対応』の表に従う」とだけ書く。
-
-#### 残る反例 18
-
-- 条件: 7
-- 効く範囲: Schema
-- 出どころ: 前からあったもの
-- 読み手の引用:
-
-  > 止まった反映を検出するときの読み方の引数を、同じファイルの二か所に書いている。
-  > - `spec/usecases/schema.md:96`「| 止まった反映・事前確認を検出して失敗させる | `ApplyStall.before(now)` | `active` |」と `:99`「対象は、`SchemaApplyJobRepository.findInProgress` を、`limit` を `SchemaLimits.inProgressLimit` にして、…読む。」
-  > - `spec/usecases/schema.md:457`「`SchemaApplyJobRepository.findInProgress`（`progressedBefore` は `ApplyStall.before(now)`、`limit` は `SchemaLimits.inProgressLimit`）…」
-  > - 代案: 457 行目は「『進行中のジョブの中断』のポート」とだけ書いて引数を省く。
-
-### Form
-
-#### 残る反例 20
-
-- 条件: 1
-- 効く範囲: Form
-- 出どころ: 前からあったもの
-- 読み手の引用:
-
-  > `TemplateText` のエスケープと `format` の往復の規則に、代表のテストケースが無い。
-  > - 上流（domains の規則）: `spec/domains/form.md:963`「文章の中の `\{{` は `{{` を、`\\` は `\` を表す。ほかの `\` はそのままの文字とする」、`spec/domains/form.md:969`「`format` は記法の文字列を返す。文章の `\` を `\\` に、`{{` を `\{{` にする。`format` の結果を解析すると、元の並びと等しい値になる」
-  > - 下流: `spec/testcases/form/changeNotificationTemplate.md:11`（TC-09）は空の件名と記法の誤りしか扱わない。`spec/testcases/form/getFormSettings.md:5`（TC-01）は「件名と本文は記法の文字列」と書くだけで、文字どおりの `{{` を含む通知定義の保存・取得・描画を示す行がどこにも無い（`spec/testcases/` 全体を検索して確認した）。
-  > - 代案: `changeNotificationTemplate` か `getFormSettings` に、本文に `\{{` を含む通知定義を保存し、取得した記法の文字列と描画結果がどうなるかを示す行を 1 行加える。
-
-#### 残る反例 21
-
-- 条件: 1
-- 効く範囲: Form
-- 出どころ: 前からあったもの
-- 読み手の引用:
-
-  > 件名に描画した値の改行を空白に置き換える規則に、代表のテストケースが無い。
-  > - 上流: `spec/domains/form.md:1535`「件名は、描画した値に含まれる改行を空白一つに置き換える」
-  > - 下流: `spec/testcases/form/sendSubmissionNotification.md:12`（TC-02）は本文の描画だけを扱う。改行を含むテキストの項目を件名で参照する行は、`sendSubmissionNotification.md` にも `previewNotificationTemplate.md` にも無い。
-  > - 代案: `sendSubmissionNotification` に、改行を含むテキストの値を件名で参照する回答の行を 1 行加える。
-
-#### 残る反例 22
-
-- 条件: 2
-- 効く範囲: Form
-- 出どころ: 前からあったもの
-- 読み手の引用:
-
-  > ユースケースの文書が、ドメインの不変条件を書き写している。
-  > - 記述: `spec/usecases/form.md:331`「回答一件は通知を一つ持つ。回答の一覧と詳細は一組で、入力内容と通知の送信結果を返す。」
-  > - 定義元: `spec/domains/form.md:488`「回答は、同じ `SubmissionId` の `SubmissionNotification` を一つ持つ」
-  > - 層の表の usecases の「書かない」のうち「ドメインの規則の書き写し」に当たる。同じルールを 2 か所で定めることにもなる（条件 7 の形）。
-  > - 代案: 1 文目を削り、`domains/form.md` の Submission の「不変条件」を参照する。
-
-#### 残る反例 23
-
-- 条件: 4
-- 効く範囲: Form
-- 出どころ: 層の移行が生んだもの
-- 読み手の引用:
-
-  > テストケースが、ドメインの定めていないエラーの添付を期待している。
-  > - `spec/testcases/form/addRecipient.md:11`（TC-11）「`BusinessRuleError`（`RecipientLimitReached`）。上限を添える」
-  > - `spec/domains/form.md:890`「既に `max` 件あれば `BusinessRuleError`（`RecipientLimitReached`）」と、`spec/domains/form.md:1398`「`RecipientLimitReached` | `BusinessRuleError` | 通知先が `RecipientList.max` 件を超える」は、上限を添えることを定めない。同じ形のエラーでも、Webhook は `spec/domains/webhook.md:663` で「上限を添える」と明記している。上流の `spec/scenario/form-operation.md:65` は「上限を示す」。
-  > - 代案: `form.md` のエラーコードの表と `RecipientList.add` に「上限（`RecipientList.max`）を添える」と書く。または TC-11 の「上限を添える」を削る。
-
-#### 残る反例 24
-
-- 条件: 4
-- 効く範囲: Form
-- 出どころ: 前からあったもの
-- 読み手の引用:
-
-  > `Change` の定義が、値オブジェクトでの使い方と食い違う。
-  > - `spec/domains/form.md:223`「`changed` の `value` は、変更を反映して `version` を 1 進めた集約で、`updatedAt` を持つ集約では `updatedAt` を `now` にする」
-  > - `spec/domains/form.md:880-881`「`changeAddress(list: RecipientList, from: EmailAddress, to: EmailAddress): Change<RecipientList>;` / `setEnabled(...): Change<RecipientList>;`」。`RecipientList` は `version` を持たない値オブジェクト。
-  > - 代案: 223 行を「集約では `version` を 1 進めた集約、値オブジェクトでは変更後の値」と書き分ける。
-
-#### 残る反例 25
-
-- 条件: 4
-- 効く範囲: Form
-- 出どころ: 直しが生んだもの
-- 読み手の引用:
-
-  > 「権限による出し分け」の表で、同じ値を 2 つの行が別の実行者に割り当てている。
-  > - `spec/usecases/form.md:52`「…回答の `SubmissionId`、受付日時、`FormId`、受付時のフォームのキーと表示名称 | ユースケースの認可を通った実行者」
-  > - `spec/usecases/form.md:57`「受付時のフォーム（`Submission.form`）、入力内容、… | `submission:read`」。`Submission.form`（`ReceivedForm`）は `key` と `label` を含む（`spec/domains/form.md:1024-1028`）。
-  > - 表は「返す値は、この表だけが定める」（`spec/usecases/form.md:48`）としているのに、キーと表示名称を返す相手が 2 通りに読める。テスト（`spec/testcases/form/getSubmission.md:11`、TC-07）はキーと表示名称を返し、受付時のフォームを返さない読み方を採っている。
-  > - 代案: 57 行を「受付時のフォームの項目と選択肢（`Submission.form.fields`）」に絞る。
-
-### Webhook と入口
-
-#### 残る反例 26
-
-- 条件: 2
-- 効く範囲: Common（NotFoundTarget）、Webhook
-- 出どころ: 前からあったもの
-- 読み手の引用:
-
-  > `NotFoundTarget` の `change_notification` は、どのユースケースからも返らない。上流にも下流にも、この値を返す場面が無い。
-  > - `spec/domains/common.md:821`「`| "webhook_endpoint" | "change_notification"`」
-  > - 通知を引くユースケースは `NotFoundError` を返さず、未作成を結果で返す。`spec/usecases/webhook.md:207`「**出力**: 通知が未作成（`notCreated`）、または、宛先ごとの番号（`WebhookDelivery.endpointOrder`）と送信結果の列」
-  > - 組を指定する操作は、読めない組を受け付けない理由として返す。`spec/domains/webhook.md:592`「`refusals: readonly Readonly<{ ref: DeliveryRef; reason: "notFound" | "notFailed" | "endpointDeleted" }>[]`」と `spec/domains/webhook.md:601`（`markHandled` の `reason: "notFound" | "notFailed"`）
-  > - `spec/` の全層を `change_notification` で検索すると、ほかに当たるのは `WebhookClosure.lostData` の種類（`spec/domains/webhook.md:916`、`:925`）だけだった。これは `DomainKind` の値で、`NotFoundTarget` ではない
-  > - 代案: `NotFoundTarget` から `"change_notification"` を削る。
-
-### Identity と Workspace
-
-#### 残る反例 29
-
-- 条件: 2
-- 効く範囲: Identity、Common（testcases/common）
-- 出どころ: 層の移行が生んだもの
-- 読み手の引用:
-
-  > 同じ規則の代表ケースが、共通のテストとユースケースのテストの両方にある（層の表の testcases の「書かない」の「共通の規則を展開した行」）
-  > - `spec/testcases/common/conflictHandling.md:12`: 「TC-common-conflictHandling-03 | アカウント A に `pending` の回復依頼がある | A のメールアドレスで、アクセス回復の依頼を二つ並行して行う（Identity の `requestAccessRecovery`）。一方の確定が `ConflictError` で拒否される | どちらも `requested` を返す。エラーにしない」
-  > - `spec/testcases/identity/requestAccessRecovery.md:17`: 「TC-identity-requestAccessRecovery-10 | A に `pending` の回復依頼が無い。A のメールアドレスでの二つの依頼が並行し、一方が先に確定する | もう一方を確定する | どちらも `requested` を返す。エラーにしない。…」
-  > - 規則は `spec/domains/index.md:365` の「競合の扱い」の「アカウントの有無を明かさない要求」の一行で、当たるユースケースは `requestAccessRecovery` だけ。同じユースケースの同じ場面を二つのファイルが代表として持つ
-  > - 代案: requestAccessRecovery-10 からは「エラーにしない」を除き、`requestAccessRecovery` に固有の結果（`pending` が一つだけ残ること、後の依頼がメールを送らないこと）だけを残す。または common 側を requestAccessRecovery-10 への参照にする
-
-#### 残る反例 32
-
-- 条件: 4
-- 効く範囲: Identity、Common（domains/index.md のエラーの種類）
-- 出どころ: 前からあったもの
-- 読み手の引用:
-
-  > ログイン済みの本人確認の失敗に使う `BusinessRuleError` が、エラーの種類の定義に当たらない
-  > - `spec/domains/identity.md:334`: 「ログイン済みの本人確認（`MfaEnrollment`）の照合の失敗は、`BusinessRuleError` を投げる」。`spec/domains/identity.md:580`: 「`BusinessRuleError` | `PasswordVerificationFailed` / `CodeVerificationFailed` | ログイン済みの本人確認の失敗」
-  > - `spec/domains/index.md:267`: 「`BusinessRuleError` | 集約の状態に依る規則の違反、利用者の入力に由来しない値の不変条件の違反、値オブジェクトの生成では確かめない、入力の定義の間の整合の違反（…）」
-  > - パスワードと確認コードの照合の失敗は、三つのどれにも当たらない。presentation は種類から応答を決める（`spec/domains/index.md:263`）ので、種類の定義と使い方が別の Issue で食い違う
-  > - 代案: index.md の `BusinessRuleError` の意味に「ログイン済みの本人確認の照合の失敗（再ログインを求めない）」を加える
-
-#### 残る反例 33
-
-- 条件: 7
-- 効く範囲: Workspace
-- 出どころ: 前からあったもの
-- 読み手の引用:
-
-  > メンバーの招待と初期所有者の招待が互いを妨げない規則を、三か所が別々に書いている
-  > - `spec/domains/workspace.md:308`: 「メンバーの招待と初期所有者の招待は、互いを妨げず、互いを失効させない。同じ宛先に、`pending` のメンバーの招待と `pending` の初期所有者の招待が、一つずつあり得る。…」
-  > - `spec/domains/workspace.md:931`: `issueInitialOwner` の「宛先は、前の招待と違ってよく、既にメンバーである人でも、メンバーでない人でも、`pending` のメンバーの招待の宛先でもよい」
-  > - `spec/domains/workspace.md:1135`: `InvitationRepository.insert` の「同じ宛先の、`pending` のメンバーの招待と `pending` の初期所有者の招待は、どちらの順の `insert` も成功する」
-  > - 次の要求で「初期所有者の招待の発行は、同じ宛先のメンバーの招待を失効させる」に変わると、三か所と、それぞれの例のテストケース（`TC-workspace-inviteMember-13`、`TC-ports-invitationRepository-14`〜`16`）を揃えて直す
-  > - 代案: 規則は「Invitation」の不変条件だけに置き、`issueInitialOwner` とポートの契約は、その不変条件への参照と、自分が担保する範囲（ポートは「種類ごとの一意性」）だけを書く
-
-### Token と Audit
-
-#### 残る反例 34
-
-- 条件: 1
-- 効く範囲: Token
-- 出どころ: 前からあったもの
-- 読み手の引用:
-
-  > ドメインの規則「最終利用日時を 60 秒以内なら記録しない」に、ユースケーステストの例が無い。
-  > - 上流: `spec/domains/token.md:250`「`shouldRecordUse` | 最終利用日時（「TokenRepository」の `recordUse`）が `null`、または `now` が `lastUsedAt` の 60 秒後以降なら真」。配線は `spec/usecases/token.md:228`「`Token.shouldRecordUse`（`findByValueDigest` が添えた `lastUsedAt` を渡す）、`TokenRepository.recordUse`」
-  > - 落ちている下流: `spec/testcases/token/authenticateToken.md`。記録する側の例（`:5`「最終利用日時は未記録 … 最終利用日時を要求の時刻で記録する」）だけがあり、記録済みの日時から 60 秒より前の要求で記録しない例が無い。WS-07 の入れ替えの手順 3（最終利用日時が進むことを確かめる）の結果を左右する
-  > - 代案: `authenticateToken.md` に「最終利用日時が 30 秒前のトークンを示す → 最終利用日時を変えない」の一行を足す
-
-#### 残る反例 35
-
-- 条件: 1
-- 効く範囲: Audit、Token
-- 出どころ: 前からあったもの
-- 読み手の引用:
-
-  > 操作履歴の振る舞い「変更前後が等しい項目を `changes` から除く」に、どの層のテストケースにも例が無い。
-  > - 上流: `spec/domains/audit.md:61`「`record` | … `changes` の項目のうち、`ValueChange` の変更前後の値が等しい項目を除く」
-  > - 落ちている下流: 範囲のテストケースで複数の項目を持つ `changes` を確かめる行は `spec/testcases/token/changeBrowserTokenRestrictions.md:5`（三つの項目 `origins`・`usageLimitMax`・`usageLimitWindowMs` がすべて変わる例）だけ。一部の項目だけが変わる操作の例が無い（`spec/usecases/token.md:147` は三つの項目を必ず作る）
-  > - 代案: `changeBrowserTokenRestrictions.md` に「利用元だけを変える → `changes` は `origins` だけを持つ」の一行を足す
-
-#### 残る反例 37
-
-- 条件: 1
-- 効く範囲: Token
-- 出どころ: 前からあったもの
-- 読み手の引用:
-
-  > スクリプトの認証の依頼のポートの契約「照合値の種類は二つ」に、ポート適合テストの例が足りない。
-  > - 上流: `spec/domains/token.md:1385`「`insert` | 書き込み | 照合値の種類は、承認の値と受け取りの値の二つ」と、`spec/domains/common.md:594`「照合値は、同じ区画の、同じ種類の集約の、同じ種類の照合値の中で一意。違う種類の照合値どうしは重なってよい」
-  > - 落ちている下流: `spec/testcases/ports/deviceAuthorizationRepository.md:26-31`。同じ種類の照合値の重複（TC-03、TC-04）と `userCode`（TC-06）の例だけがあり、ある依頼の承認の値の照合値と、別の依頼の受け取りの値の照合値が同じ場合に確定する例が無い。二つの照合値を一つの一意性の制約で持つアダプターは、このファイルのケースをすべて通る
-  > - 代案: 「D の承認の値の照合値と同じ値を受け取りの値の照合値に持つ F を `insert` する → 確定する」の一行を足す
-
-#### 残る反例 40
-
-- 条件: 4
-- 効く範囲: Audit
-- 出どころ: 前からあったもの
-- 読み手の引用:
-
-  > Audit の理由コードの列挙が、Audit のユースケースが返すコードを落としている。
-  > - `spec/domains/audit.md:272`「Audit が返す理由のコードを、すべて列挙する。共通のコード（`ALREADY_EXISTS`、`WORKSPACE_NOT_ACTIVE`、`PERMISSION_MISSING`、`ACTOR_NOT_ALLOWED`、`InvalidPagination`、`INVALID_QUERY`）は common.md にある」
-  > - `spec/domains/index.md:338`「4. 結果が `mfa_setup_required` なら `ForbiddenError`（理由 `MFA_SETUP_REQUIRED`）」。`spec/usecases/audit.md:17` と `:28` の実行者は `member` で、この手続きを通る。Token（`spec/domains/token.md:1220`）と Workspace（`spec/domains/workspace.md:993`）の列挙は `MFA_SETUP_REQUIRED` を含む
-  > - 代案: `audit.md:272` の括弧に `MFA_SETUP_REQUIRED` を加える
-
-### Installation
-
-#### 残る反例 42
-
-- 条件: 1
-- 効く範囲: Installation、scenario の hosting
-- 出どころ: 前からあったもの
-- 読み手の引用:
-
-  > 対応しない実行環境を CMS が示すことが、技術設計に降りていない。
-  > - 上流: `spec/scenario/hosting.md:62`「**資源の不足**: 対応しない実行環境や、必要な資源を満たさない環境では、CMS は起動時または動作確認で不足する資源を示す。」
-  > - 下流: `spec/domains/installation.md:1047`「対応する実行環境は、文書が示す。設定の確かめ方は `InstallationEnvironment.inspectSettings` と `probe`、示し方は `BootReadiness` と `StatusAssessment.setupCheck`」。`BootReadiness`（`spec/domains/installation.md:730-736`）が見るのは、設定の五項目（`inspectSettings`）と `ResourceKind` の三つの資源（`readResource`）だけ。実行環境が対応しているかどうかを判定する振る舞いもポートも無く、`spec/testcases/installation/bootInstallation.md` と `runSetupCheck.md` にも、その行が無い。
-  > - 代案: scenario の該当文を「必要な資源を満たさない環境では」に絞り、対応環境は導入手順の文書だけが示すことにする。CMS に判定させるなら、`InstallationEnvironment` に実行環境を確かめるメソッドを持たせ、`BootIssue` に種類を足す。
-
-#### 残る反例 44
-
-- 条件: 4
-- 効く範囲: Installation
-- 出どころ: 前からあったもの
-- 読み手の引用:
-
-  > 「更新の進行」が二つの意味で使われている。
-  > - `spec/domains/installation.md:23`「Update in progress | 更新の進行 | `Installation` の `update` の `updating`（「Installation」）」。用語集は、`updating` の変種だけを「更新の進行」と定める。
-  > - `spec/domains/installation.md:288`「`update` | 必須。更新の進行。`idle` は、更新を始めていないか、完了したこと。`updating` は、…」。フィールドの表は、`idle` と `updating` の両方を取るフィールドの全体を「更新の進行」と呼ぶ。
-  > - テストケースも、フィールドの全体の意味で使う。`spec/testcases/installation/updateInstallation.md:5`「更新の進行は `idle`」、`spec/testcases/installation/takeBackup.md:6`「更新の進行は `idle`」、`spec/testcases/installation/checkInstallationAvailability.md:15`「更新の進行は `idle`」。
-  > - 代案: 用語集の行を「更新の進行 | `Installation` の `update`（`idle` / `updating`）」に直す。`updating` の変種には、既にある「更新中の設置」（22 行）を使う。
-
-#### 残る反例 45
-
-- 条件: 6
-- 効く範囲: Installation、Content、Common（domains/index.md の依存方向）
-- 出どころ: 前からあったもの
-- 読み手の引用:
-
-  > `BackupStore` の契約と Content の `EditingPresenceStore` の契約が互いを参照し、`index.md` が宣言する依存方向に無い依存（Content ↔ Installation）を作っている。
-  > - 宣言: `spec/domains/index.md:30`「`Installation → Workspace, Media（BackupStore の契約）`」、33 行「Installation は、ポート `BackupStore` の契約だけが、Workspace（写す名簿）と Media（メディアの実体の置き換えの手順）に依る」。Content → Installation の矢印は無い（25-29 行）。依存の定義は 22 行「依存する側のポートの契約が、依存される側の集約の状態とポートの契約に依ること」。
-  > - Content → Installation: `spec/domains/content.md:2154`（`EditingPresenceStore` の契約）「バックアップの範囲は、[installation.md](domains/installation.md) の「BackupStore」の契約が定める。復旧の後に残った記録は、失効で消える」。
-  > - Installation → Content: `spec/domains/installation.md:1167`「区画に結び付かないポートが保つ記録（利用量の制限の記録、コンテンツの編集中の記録）は含まない。`capture` は、これらの記録を写さない。`restore` は、これらの記録を読まず、変えない。復旧の後も、復旧の前と同じ内容を読める」。ポート適合テストも Content のポートで確かめる（`spec/testcases/ports/backupStore.md:109`、TC-65「`restore(B1)` を呼び、`EditingPresenceStore` で読む」）。
-  > - 代案: `BackupStore` の契約は、個々のポートの名前を挙げずに、`index.md` の「集約とポートの置き場所」の「区画に結び付かない」ポートの記録を含まないと定める。`content.md:2154` の参照は消す（範囲の外にあることは置き場所の表から決まる）。
-
-#### 残る反例 46
-
-- 条件: 7
-- 効く範囲: Installation、Common
-- 出どころ: 前からあったもの
-- 読み手の引用:
-
-  > 「利用量の制限の記録はバックアップと復旧の対象の外にある」という規則が、2 か所に別々に定義されている。
-  > - `spec/domains/common.md:696`（`UsageLimiter`）「記録は期間の終わりまで保てば足りる。…記録は、バックアップと復旧の対象の外にある」。同 698 行「記録を保つ期間と、バックアップの対象にしないことは、アダプターごとの検証の対象で…」。
-  > - `spec/domains/installation.md:1167`「区画に結び付かないポートが保つ記録（利用量の制限の記録、コンテンツの編集中の記録）は含まない。`capture` は、これらの記録を写さない。`restore` は、これらの記録を読まず、変えない」。
-  > - 次に来そうな要求（例: 利用量の制限の記録も復旧で戻す）では、両方を直す必要があり、片方だけ直すと食い違う。
-  > - 代案: 規則は `BackupStore` の契約だけに置き、`common.md:696` の該当文は消すか `installation.md` の「BackupStore」への参照にする。
 
 ## 申し送り
 
@@ -429,17 +30,18 @@
 
 | ドメイン | 申し送り |
 | --- | --- |
-| Content | 6 |
-| Schema | 7 |
-| Form | 7 |
-| Webhook | 2 |
-| Identity | 2 |
-| Workspace | 4 |
-| Token | 2 |
-| Audit | 1 |
-| Media | 6 |
-| Installation | 4 |
-| 計 | 41 |
+| 共通 | 2 |
+| Content | 9 |
+| Schema | 9 |
+| Form | 12 |
+| Webhook | 8 |
+| Identity | 6 |
+| Workspace | 7 |
+| Token | 4 |
+| Audit | 2 |
+| Media | 10 |
+| Installation | 10 |
+| 計 | 79 |
 
 ### 体験設計の層
 
@@ -487,6 +89,58 @@
   > - 効く場所: P15
   > - 引用: `spec/pages/index.md:432-437` の権限ごとの表
 
+#### 申し送り 42
+
+- 問い: ごみ箱のコンテンツの復元で、未公開として戻したことを、移った先の P09 のどの状態で示すか
+- 効く 1 か所: `spec/pages/index.md` の P11 の「復元済み」と、P09 の「状態」
+- 読み手の引用:
+
+  > **P11 の「復元済み」の遷移先**（条件 4）
+  > - 引用: `spec/pages/index.md:359`「P09 へ移り、未公開として戻したことと、…を示す」
+  > - 問い: 移った先の P09 の「状態」に、この結果を示す状態がありません。P09 のどの状態で示すのか
+
+#### 申し送り 43
+
+- 問い: 外部メールを使えない設置の P02 で、送れないことを示すのは画面を開いたときか申請の後か。管理者復旧（HOST-11）への依頼を示すか
+- 効く 1 か所: `spec/pages/index.md` の P02 の「外部メールを使えない設置」
+- 読み手の引用:
+
+  > 引用: 「外部メールを使えない設置: 回復のメールを送れないことを示す」
+  > 問い: きっかけ（画面を開いたときか、申請の後か）と、HOST-11 への依頼を示すかどうかが scenario（AUTH-04）に無い。どちらにするか
+
+#### 申し送り 44
+
+- 問い: P07 の「コードの期限切れ」は、画面を開いたときの状態か、承認の拒否か
+- 効く 1 か所: `spec/pages/index.md` の P07 の「コードの期限切れ」
+- 読み手の引用:
+
+  > 引用: 「コードの期限切れ: 確認用のコードの期限が過ぎているとき」
+  > 問い: これは画面を開いたときの状態か、承認の拒否か。拒否なら、`spec/scenario/authentication.md:177` は理由だけを示す
+
+#### 申し送り 45
+
+- 問い: 宛先がすべて削除され、未対処の送信失敗の組が残るワークスペースで、P28 は「宛先が無い」だけを示すか、一覧（対処済みとして記録する操作を含む）も示すか
+- 効く 1 か所: `spec/pages/index.md` の P28 の「状態」
+- 読み手の引用:
+
+  > **申し送り 1（条件 3）: P28 の「宛先が無い」と「一覧」は同時に取るか**
+  >
+  > - 問い: 宛先がすべて削除され、未対処の送信失敗の組が残るワークスペースで、P28 は「宛先が無い」だけを示すのか、一覧（対処済みとして記録する操作を含む）も示すのか
+  > - 効く 1 か所: `spec/pages/index.md` の P28 の「状態」
+  > - 引用: `spec/pages/index.md:612`「宛先が無い: 宛先が一つも無いとき」。`spec/scenario/publishing.md:283`「宛先が WS-09 で削除されている組は、…再試行に選べない。メンバーはその組を対処済みとして記録する。」。一覧を示さないと、`spec/scenario/index.md:111` の未対処の件数が消せない
+
+#### 申し送り 46
+
+- 問い: 最後に利用したワークスペースが利用終了の途中のとき、ログインで名称順の先頭へ移すか、開いて「許可されていないワークスペース」として P06 へ移すか
+- 効く 1 か所: `spec/scenario/authentication.md` の AUTH-02 の手順 3
+- 読み手の引用:
+
+  > **申し送り 2（条件 3）: ログインで開くワークスペースに、利用終了の途中のワークスペースを数えるか**
+  >
+  > - 問い: 最後に利用したワークスペースが利用終了の途中のとき、それを「利用を終了したために利用できない」に含めて名称順の先頭へ移すか、開いて「許可されていないワークスペース」として P06 へ移すか
+  > - 効く 1 か所: AUTH-02 の手順 3（ログインのユースケースが開くワークスペースを決める箇所。P01・P03 はこれを参照するだけ）
+  > - 引用: `spec/scenario/authentication.md:59`「最後に利用したワークスペースが無い場合と、利用を解除された、または利用を終了したために利用できない場合は、…名称のコードポイント順で先頭のワークスペースを示す。」。一方 `spec/scenario/index.md:66` と `spec/scenario/authentication.md:144` は「利用終了の途中のワークスペース」と「利用を終了したワークスペース」を別の語で並べる
+
 ### flows と共通の型
 
 #### 申し送り 05
@@ -510,6 +164,67 @@
   > - `spec/domains/common.md` 546 行「コンテンツID の指定が無い要求では、入口が `generate` で作って渡す」
   > - `spec/usecases/content.md` 187 行「送り直しでは、同じ ID を渡す」
   > - 問い: 管理画面のクライアントが ID を作って送り直しに使うのか、サーバー側の入口が要求ごとに作るのか。後者なら、応答を受け取れなかった作成の送り直しで、コンテンツが二件できる
+
+#### 申し送り 47
+
+- 問い: 続きの起動の前に宣言したトークンの期限を過ぎた場合、「索引だけ」→ `active` は起こるか。起こらないなら、その「索引だけ」から出る遷移は何か
+- 効く 1 か所: `spec/usecases/installation.md` の `bootInstallation` の `resume_initial_configuration`
+- 読み手の引用:
+
+  > **申し送り 1: 期限を過ぎた宣言トークンの「索引だけ」は、続きの起動で `active` になるか**
+  >
+  > - 問い: 初期構成の読み込みが最初の段の後に止まり、続きの起動の前に、宣言したトークンの期限（`at`）を過ぎた場合、「索引だけ」→ `active` は起こるか。起こらないなら、その「索引だけ」から出る遷移は何か
+  > - 効く 1 か所: 「設置を起動する（`bootInstallation`）」の `resume_initial_configuration`（Installation と Token の「初期構成の宣言」）
+  > - 引用:
+  >   - `spec/flows/index.md:519`「異常: 最初の段の後に止まった読み込みが残す「索引だけ」。出る遷移は、次の起動の、経路の索引だけ → `active`（F-24）」
+  >   - `spec/usecases/installation.md:98`「宣言の検証は、`load_initial_configuration` と `resume_initial_configuration` の起動だけが行う」
+  >   - `spec/domains/token.md:283`「`at` が `now` 以前なら `ExpiryInPast`」
+
+#### 申し送り 48
+
+- 問い: 作成を終える前に初期所有者が受諾したワークスペースで、同じ ID の作成を実行し直すと、作成済みを返すか、`InitialOwnerAlreadyJoined` を返すか
+- 効く 1 か所: `createWorkspace` の実行し直しの結果（`spec/testcases/installation/createWorkspace.md`）
+- 読み手の引用:
+
+  > **申し送り 2: 作成を終える前に初期所有者が受諾したワークスペースで、作成を実行し直すと何が返るか**
+  >
+  > - 問い: `open`（作成が終わっていない）/ `active`（`designated`）の組に同じ ID の作成を実行し直したとき、作成済みを返すのか、`InitialOwnerAlreadyJoined` を返して `creation.finished` が偽のまま残るのか
+  > - 効く 1 か所: `createWorkspace` の実行し直しの結果（`spec/testcases/installation/createWorkspace.md` に該当する行が無い）
+  > - 引用:
+  >   - `spec/flows/index.md:913`「| `open` / `active`（`vacant`）→ `open` / `active`（`designated`） | 「招待を受諾する（`acceptInvitation`）」…」。作成の進み具合を区別しない
+  >   - `spec/domains/workspace.md:1323`「| 準備中、または開設済みで `creation.finished` が偽 | 登録せずに区画の段から続ける（作成の続き） |」
+  >   - `spec/domains/workspace.md:931`「所有者がいるワークスペースなら `BusinessRuleError`（`InitialOwnerAlreadyJoined`）」
+  >   - `spec/domains/workspace.md:1345`「発行がエラーを返した手順は、この段を行わない」
+
+#### 申し送り 49
+
+- 問い: `fn` がメソッドの呼び出しで投げられた `ConflictError` を捕まえて正常に終えたとき、`run` は値を返すか、その `ConflictError` を投げるか
+- 効く 1 か所: `UnitOfWorkProvider` のアダプター
+- 読み手の引用:
+
+  > **申し送り 3: `fn` が、メソッドの呼び出しで投げられた `ConflictError` を捕まえて正常に終えたとき、`run` は何をするか**
+  >
+  > - 問い: 書き込みは一つも反映しないとして、`run` は値を返すのか、その `ConflictError` を投げるのか。ネストとペイロードの上限は「捕まえても同じエラーを投げる」と明記するが、競合には明記が無い
+  > - 効く 1 か所: `UnitOfWorkProvider` のアダプター（呼び出しの時点で一意性を確かめるアダプターだけが、この場面に当たる）
+  > - 引用:
+  >   - `spec/domains/common.md:277`「`ConflictError` は、メソッドの呼び出しか、UnitOfWork の確定のどちらかで現れる。どちらの場合も、その UnitOfWork の書き込みは一つも反映されない。… 呼び出し側は、`run` が `ConflictError` を投げることだけを前提にする」
+  >   - `spec/domains/common.md:474`「外側の `fn` がこれを捕まえて正常に終わっても、外側の `run` は同じ `SystemError` を投げ、何も反映しない」
+  >   - `spec/domains/common.md:562`「`fn` がこれを捕まえて正常に終わっても、`run` は同じ `SystemError` を投げ、何も反映しない」
+
+#### 申し送り 50
+
+- 問い: `PublishedChangeNotice` で、変更の種類ごとに `uniqueValues` の前後の有無を型で分けるか。`changes` を空でない列の型にするか
+- 効く 1 か所: `spec/domains/common.md` の「PublishedChangeNotice」の型
+- 読み手の引用:
+
+  > **申し送り 4: `PublishedChangeNotice` の型が、変更の種類と前後の値のあり得ない組を許す（条件 7）**
+  >
+  > - 問い: `change` ごとに `uniqueValues` の前後の有無を型で分けるか（`published` は `after` だけ、`unpublished` は `before` だけ、`updated` は両方）。`changes` を空でない列の型にするか
+  > - 効く 1 か所: `spec/domains/common.md` の「PublishedChangeNotice」の型。代案はドメインの境界と集約の分け方を変えない
+  > - 引用:
+  >   - `spec/domains/common.md:212-216`「type UniqueValueChange = Readonly<{ field: string; before: string | null; after: string | null; }>;」
+  >   - `spec/domains/common.md:238`「`uniqueValues` は、変更の前後で異なる一意な値。`null` は、未設定または公開内容なし」
+  >   - `spec/domains/common.md:239`「`changes` は 1 件以上で、同じコンテンツは一度だけ現れる」
 
 ### Content
 
@@ -542,6 +257,30 @@
   > **ごみ箱からの復元が、別の復元と競り合ったときの示し方。**（効く場所: `spec/testcases/content/restoreTrashedContent.md` の TC-content-restoreTrashedContent-14）
   > - 引用: 「C の復元が C を読んだ後、確定までに、ほかのメンバーによる C の復元が確定した | `ConflictError`（`STALE_VERSION`）を返す」
   > - シナリオは同じ状況を「他のメンバーが先に復元していた場合、CMS は通常の管理対象にあることを示す」（`spec/scenario/publishing.md:208`）と定め、確認を挟まない操作なので「確認を示し直す」流れが無い。読む時点の差で `ContentNotInTrash`（TC-content-restoreTrashedContent-05）と `STALE_VERSION` に分かれる結果を、画面でどう示すかは、この一行の中で決まる
+
+#### 申し送り 51
+
+- 問い: 同じ ID・同じ値の作成の送り直しが、モデルや項目が非推奨になった後に届いたとき、「同じ内容で既にある」を返すか、`ModelDeprecated`・`ValidationError`（`deprecated`）を返すか
+- 効く 1 か所: `spec/usecases/content.md` の `createContent`
+- 読み手の引用:
+
+  > **申し送り A（条件 3）作成の送り直しと、その後に非推奨になったモデル・項目**
+  >
+  > - 問い: 同じコンテンツID・同じ値の作成の送り直し（EDIT-11、APP-09）が、最初の作成の確定の後にモデルや項目が非推奨になってから届いたとき、「同じ内容で既にある」を返すか、`ModelDeprecated`・`ValidationError`（`deprecated`）を返すか
+  > - 効く 1 か所: `spec/usecases/content.md` の `createContent`
+  > - 引用: `spec/usecases/content.md:189`「`ContentValidation.checkEdit`（`before` は `null`）、`ContentRepository.findById`、`Content.isReplayOf`、…`Content.create`」。`spec/domains/content.md:1118`「`base` が `null` なら、`proposed` の非推奨の部分のすべてを返す」と `:2346`〜`:2348` の拒否の順（行 10 の値の違反、行 12 の `ModelDeprecated`）は、同じ内容の判定（拒否でない）との前後を定めない
+
+#### 申し送り 52
+
+- 問い: `checkReferenceAndUniqueStatus` の出力の「参照先の表示に使う情報」は何を持つか
+- 効く 1 か所: `spec/usecases/content.md` の `checkReferenceAndUniqueStatus`
+- 読み手の引用:
+
+  > **申し送り B（条件 3）`checkReferenceAndUniqueStatus` の「参照先の表示に使う情報」の中身**
+  >
+  > - 問い: 出力の「参照先の表示に使う情報」は何を持つか（モデル、一覧表示用の項目の値、公開状態、下書きの有無）
+  > - 効く 1 か所: `spec/usecases/content.md` の `checkReferenceAndUniqueStatus`
+  > - 引用: `spec/usecases/content.md:137`「参照切れ、参照先の表示に使う情報、一意な値の重複を返す」、`:142`「参照先ごとの状態」。上流は `spec/scenario/content-editing.md:124`「リンク先の一覧表示用の項目、公開状態、下書きの有無を示す」と `:173`「選んだ参照先の一覧表示用の項目の値、公開状態、下書きの有無を示す」。画面の語彙（「表示」）で出力を名指ししている点も、このユースケースの中で閉じる
 
 ### Schema
 
@@ -618,6 +357,36 @@
   > - 引用: `spec/domains/schema.md:1748`「後続の操作で取り除かれた場合（項目、その項目を持つ項目のまとまり・繰り返しの要素・ブロックの種類、モデルの削除）は、`blocking` に加えない」
   > - 代案は「すべての単位を終えた後の構造に、その値の位置が残る場合だけ加える」の一文にすること。取り除く操作が増えても、この規則は直さずに済む。ドメインの境界と集約の分け方は変わらない。
 
+#### 申し送り 53
+
+- 問い: 直接反映の要求で、運用設定を `WorkspaceSchema` と同じ UnitOfWork で読む必要があるか
+- 効く 1 か所: `spec/usecases/schema.md` の `requestDirectSchemaApply` のトランザクション境界
+- 読み手の引用:
+
+  > **H-1（条件 6）直接反映の要求が運用設定を「同じ UnitOfWork で読む」ことに保証が無い**
+  >
+  > - 効く 1 か所: `requestDirectSchemaApply` のトランザクション境界
+  > - 問い: 運用設定を UnitOfWork の中で読むことで、何を保とうとしているのか。共通の規則では、UoW の中で読んでも、確定の時点まで値が変わらないとは限らない。確認の要否（`lossNotAcknowledged`）を確定の時点まで保つ必要があるのか、要求の時点で示すだけでよいのかを決める必要がある
+  > - 引用:
+  >   - `spec/usecases/schema.md:233`: 「「反映を要求する」と同じ。運用設定は、`WorkspaceSchema` と同じ UnitOfWork で読む」
+  >   - `spec/domains/common.md:262`: 「UnitOfWork の中の読み取りは、読んだ時点で確定済みの書き込みを反映する。読んだ内容が、その UnitOfWork の確定の時点まで変わらないことを、ポートは約束しない」
+
+#### 申し送り 54
+
+- 問い: 反映の要求の拒否の型を、二つの軸の組でなく、要求の変種ごとの直和で定義するか
+- 効く 1 か所: `spec/domains/schema.md` の「反映の要求の検証」の型（`AnyApplyRequest`、`PlanFor`、`ApplyRejection`）
+- 読み手の引用:
+
+  > **H-2（条件 7）要求の型の、二つの軸の分離に例外がある**
+  >
+  > - 効く 1 か所: Schema の「反映の要求の検証」の型（`AnyApplyRequest`、`PlanFor`、`ApplyRejection`）。ドメインの境界と集約の分け方は変えない
+  > - 問い: 二つの軸（`source` と `mode`）は「各段は、二つの軸のどちらか一方だけで、掛かる要求が決まる」と書かれている。しかし実際には、要求の組から `direct` × `dryRun` を除いている。さらに `PlanFor<M>` は、`mode` で `source` を絞っている。直接反映の事前確認という次の要求が来ると、段 8（`lossNotAcknowledged`）が `source` × `mode` の両方に依ることになる。`ApplyRejection<S, M> = CommonRejection | RejectionByMode[M] | RejectionBySource[S]` の構造は、その組を表せない
+  > - 引用:
+  >   - `spec/domains/schema.md:216-219`: `AnyApplyRequest` の三つの変種（`direct` は `commit` だけ）
+  >   - `spec/domains/schema.md:282`: 「`type PlanFor<M extends ApplyMode> = M extends "dryRun" ? MigrationsPlan : ApplyPlan;`」
+  >   - `spec/domains/schema.md:295`: 「各段は、二つの軸のどちらか一方だけで、掛かる要求が決まる」
+  > - 代案: 拒否の型を、要求の変種ごとに直和で定義する（`ApplyRejection<Request>`）。そうすれば、軸の組み合わせの例外を型で表せる。改訂が広がるのは Schema のドメインの型と、`planApply` のテストケースの範囲に限られる
+
 ### Form
 
 #### 申し送り 17
@@ -680,6 +449,56 @@
   > - 効く場所: `spec/domains/form.md` の「対処の記録」
   > - 引用: `spec/domains/form.md:806`「`notification.attempt` が `confirmed` と等しくない | `refused`。理由は `notFailed`」。`spec/testcases/form/markFailuresHandled.md:10`（TC-09）は、再び送信失敗になった通知を `notFailed` と返す。再試行には `alreadyRequested` があり、対処の記録にだけ区別が無い。「再試行が始まっていた」と示す要求が来ると、`HandlingDecision` と P17 の表示の両方を直すことになる。代案は理由に `attemptChanged` を加えること。
 
+#### 申し送り 55
+
+- 問い: 受付の UnitOfWork で読んだ設定が `active` でないか無く、スキーマの版が変わっていないとき、`acceptSubmission` は何を返すか
+- 効く 1 か所: `spec/usecases/form.md` の `acceptSubmission`
+- 読み手の引用:
+
+  > **受付の UnitOfWork で読んだ設定が `active` でないか無く、しかもスキーマの版が変わっていない（不変条件が破れている）とき、`acceptSubmission` は何を返すか**（条件 3）
+  > - 効く 1 か所: `acceptSubmission`
+  > - 引用: `usecases/form.md:315`「読んだ設定が `active` でない、または無い場合は、`receive` を呼ばずに `fn` を終える」。版が変わっていれば `SCHEMA_CHANGED` になるが、変わっていない場合の出力は定めていない
+
+#### 申し送り 56
+
+- 問い: `PendingFormSettingsRepository.findAll` の「`formKey` の昇順」は、コードポイントの順か、保存先の照合順序か
+- 効く 1 か所: `spec/domains/form.md` の `PendingFormSettingsRepository.findAll`（アダプター）
+- 読み手の引用:
+
+  > **`PendingFormSettingsRepository.findAll` が使う「`formKey` の昇順」は、コードポイントの順か、保存先の照合順序か。PostgreSQL の既定の照合順序は `_` と大文字・小文字の扱いがコードポイントの順と違い、in-memory と並びが変わる（キーは `_` と大文字を含み得る。`domains/schema.md:857`）**（条件 6）
+  > - 効く 1 か所: `PendingFormSettingsRepository.findAll`
+  > - 引用: `domains/form.md:1741`「`expectedVersion` とともに、`formKey` の昇順で返す」。`domains/common.md:283` が定めるのは「ID の順」だけ（Content は `content.md:1721`、Workspace は `workspace.md:678` で、それぞれコードポイントの順を明記している）
+
+#### 申し送り 57
+
+- 問い: 検索の文字列（`Confidential<string>`）を `findPage` のアダプターが取り出して照合に使うことは、取り出した値の渡し先の規則に含まれるか
+- 効く 1 か所: `spec/domains/form.md` の `SubmissionRepository.findPage`（アダプター）
+- 読み手の引用:
+
+  > **検索の文字列（`Confidential<string>`）を `findPage` のアダプターが取り出して照合に使うことは、取り出した値の渡し先の規則に含まれるか**（条件 4）
+  > - 効く 1 か所: `SubmissionRepository.findPage` のアダプター
+  > - 引用: `domains/form.md:51`「取り出した値を渡す先は、その値を保存・送信・保護するポートと、その値を見る権限を確かめた実行者への出力に限る」と、`:1634`「`search: Readonly<{ text: Confidential<string>; …}>`」
+
+#### 申し送り 58
+
+- 問い: 「一件以上」の列（`Sending.recipients`、`Submission.notifiedTo`）を、空でない列の型で表すか
+- 効く 1 か所: `spec/domains/form.md` の `SubmissionNotification` と `Submission`
+- 読み手の引用:
+
+  > **「一件以上」の列を、通常の配列ではなく空でない列の型で表すか（`SubmissionProblems` は `readonly [P, ...P[]]` で表している）**（条件 7）
+  > - 効く 1 か所: `SubmissionNotification`（`Sending.recipients`）、`Submission.notifiedTo`
+  > - 引用: `domains/form.md:530`「`recipients: readonly EmailAddress[]`」と `:822`「`sending` の `recipients` は、一件以上」。`:391`「`notifiedTo: readonly EmailAddress[]`」と `:486`「`notifiedTo` は一件以上」
+
+#### 申し送り 59
+
+- 問い: `FormSettings.bind` を、`KeyBinding.apply` の `bound` の結果からだけ作る形にし、`FormKeyMismatch` を無くすか
+- 効く 1 か所: `spec/domains/form.md` の `FormSettings.bind`
+- 読み手の引用:
+
+  > **`bind` の引数が、キーの一致しない組を表せる。`FormKeyMismatch` は `planSchemaChange` からは起きず、どのテストケースにも現れない。代案は、`bind` を `KeyBinding.apply` の `bound` の結果からだけ作る（ドメインの境界と集約の分け方は変えない）**（条件 7）
+  > - 効く 1 か所: `FormSettings.bind`
+  > - 引用: `domains/form.md:201`「`form.key` が紐付け待ちの設定の `formKey` と異なれば `FormKeyMismatch`」と、`:242`（`bound` になったときだけ `bind` を呼ぶ）
+
 ### Webhook と入口
 
 #### 申し送り 23
@@ -702,6 +521,61 @@
   > 条件 3: P28 の「再試行の結果」の状態を、どのユースケースで読むかが決まっていない。`requestDeliveryRetry` は、受け付けた時点の状態（送信待ち）しか返さない。終わった後の組ごとの結果は、`listDeliveries` を読み直すことでしか得られない。選んだ組は、別々のページにあり得る。
   > - 効く場所: P28 の実装（`spec/pages/index.md`「P28 表示アプリへの通知の状況」）
   > - 引用: `spec/pages/index.md:622`「再試行の結果: 再試行が終わったとき。組ごとの結果を示す。再び送信失敗になった組には、新しい理由を示す」。`spec/usecases/webhook.md:334`「受け付けた（組ごとの `requested` または `alreadyRequested` と、その組の今の送信結果）」
+
+#### 申し送り 60
+
+- 問い: 公開の変更の記録から `PublicationInput` を作る写し方を、ユースケースに置くか、Webhook または変換用のドメインの関数に置くか
+- 効く 1 か所: `spec/usecases/webhook.md` の `createChangeNotification`
+- 読み手の引用:
+
+  > 1. **（条件 6）通知の元の決め方がユースケースにある**
+  >    - 問い: 公開の変更の記録から `PublicationInput` を作る写し方、とくに `operation` が `migrated` なら `schemaApply` にするという規則は、ユースケースに置いてよいか。ユースケースはオーケストレーションだけを持つので、Webhook または変換用のドメインの関数に置くか
+  >    - 効く 1 か所: `createChangeNotification`
+  >    - 引用: `spec/usecases/webhook.md:262-269`「写し方は、この表だけが定める。… `source` | 記録の `operation` が `migrated`（スキーマの反映の確定）なら `{ kind: "schemaApply", schemaVersion }`…」、`spec/domains/webhook.md:192`「記録からの写し方は、…`createChangeNotification` だけが定める」
+
+#### 申し送り 61
+
+- 問い: 消費者が読んだ `PublicationLedgerRepository.findByOperationId` が `null` のとき、エラーにせずに終えるか、ほかの失敗として投げるか
+- 効く 1 か所: `spec/usecases/webhook.md` の `createChangeNotification`
+- 読み手の引用:
+
+  > 2. **（条件 3）公開の変更の記録が無い場合の扱いが決まらない**
+  >    - 問い: 消費者が読んだ `PublicationLedgerRepository.findByOperationId` が `null` だった場合、「対象の集約が既に無い」に当たってエラーにせずに終えるのか、「ほかの失敗」として投げるのか。記録は集約に数えない（`spec/domains/index.md:205`）ので、どちらに当たるかが読み取れない
+  >    - 効く 1 か所: `createChangeNotification`
+  >    - 引用: `spec/domains/webhook.md:665`「公開の変更の記録が無い場合の扱いは、index.md の「イベントの消費者と定期ジョブ」に従う」、`spec/domains/index.md:460`「次の四つの場合は、エラーにせず…。対象の集約が既に無い。…」
+
+#### 申し送り 62
+
+- 問い: `record` が送信を変えなかったときに `save` を呼ぶか
+- 効く 1 か所: `spec/usecases/webhook.md` の共通の手続き「送信の試行」
+- 読み手の引用:
+
+  > 3. **（条件 3）`record` が送信を変えなかったときに `save` するかが決まらない**
+  >    - 問い: `record` が渡された送信をそのまま返したとき（送信待ちでない、または別の試行）、`save` を呼ぶのか。呼ぶと、読み直しから確定までの間に別の書き込みがあれば `STALE_VERSION` を投げる。呼ばなければ何も起きない
+  >    - 効く 1 か所: 共通の手続き「送信の試行」
+  >    - 引用: `spec/usecases/webhook.md:45`「結果の記録は、一つの UnitOfWork。送信の読み直し（`findById`）、`record`、`save` を行う。書き込みは、送信ごとに `save` の一回」、`spec/domains/index.md:353`「現在と同じ値への変更は、…何も書かない」、`spec/testcases/webhook/sendRequestedDelivery.md:20`（`-15`）「エラーにせずに終える」
+
+#### 申し送り 63
+
+- 問い: `retryDueDeliveries` が `findDue` に渡す `limit` の値
+- 効く 1 か所: `spec/usecases/webhook.md` の `retryDueDeliveries`
+- 読み手の引用:
+
+  > 4. **（条件 3）`retryDueDeliveries` の `findDue` に渡す `limit` が決まらない**
+  >    - 問い: 起動ごとに `findDue` を呼ぶときの `limit` の値はいくつか（上限は 100）
+  >    - 効く 1 か所: `retryDueDeliveries`
+  >    - 引用: `spec/usecases/webhook.md:315`「`WebhookDeliveryRepository.findDue`（…前の呼び出しの `next` を渡し、`next` が `null` になるまで続きを読む）」、`spec/domains/webhook.md:669`「`findDue` の `limit` の上限は 100」
+
+#### 申し送り 64
+
+- 問い: 署名の計算を `@repo/core` のドメインの純粋な関数に置き、`WebhookSender` のアダプターと `verifyNotification` の両方から使うか
+- 効く 1 か所: `spec/domains/webhook.md` の「WebhookSender」の署名の規則（`WebhookSender` のアダプターと `packages/client` の `verifyNotification`）
+- 読み手の引用:
+
+  > 5. **（条件 7）署名の規則を 2 か所で実装する**
+  >    - 問い: 署名の計算（`X-Lane-Timestamp`、`.`、本文を連結した値の HMAC-SHA256）を、`WebhookSender` のアダプターと `packages/client` の `verifyNotification` がそれぞれ実装する。`@repo/core` のドメインに純粋な関数（例えば `NotificationSignature.sign` / `verify`）を置き、両方から使うか。この代案は、ドメインの境界も集約の分け方も変えない
+  >    - 効く範囲: `WebhookSender` のアダプターと `verifyNotification`
+  >    - 引用: `spec/domains/webhook.md:811`「署名は、`X-Lane-Timestamp` の値、`.`、本文のバイト列をこの順に連結した値の、HMAC-SHA256 である」、`spec/usecases/app-api.md:444`「`verifyNotification` | …「WebhookSender」の規則で署名を計算し直す」、`spec/usecases/app-api.md:352`「`packages/client` は、Schema ドメインの値と純粋な関数を `@repo/core` から使う」
 
 ### Identity と Workspace
 
@@ -755,6 +629,42 @@
   > - 効く場所: `spec/domains/workspace.md` の「MembershipIndex」
   > - 引用（`spec/domains/workspace.md:1214`）: 「アカウントとワークスペースの組ごとに、項目の状態（`joining` / `joined`）と世代を持ち、アカウントごとに、最後に利用したワークスペースを持つ」
 
+#### 申し送り 65
+
+- 問い: `AccountName`・`PlainPassword`・`WorkspaceName` の文字を、コードポイントで数えるか、UTF-16 のコード単位で数えるか
+- 効く 1 か所: `spec/domains/identity.md` と `spec/domains/workspace.md` の各値オブジェクトの `create`
+- 読み手の引用:
+
+  > **申し送り A（条件 3）名前・パスワード・ワークスペースの名称の「文字」の数え方**
+  >
+  > - 問い: `AccountName`（1〜100 文字）、`PlainPassword`（12〜128 文字）、`WorkspaceName`（1〜100 文字）の文字を、コードポイントで数えるか、UTF-16 のコード単位で数えるか
+  > - 効く 1 か所: 各値オブジェクトの `create`（`spec/domains/identity.md:276-277`、`spec/domains/workspace.md:371`）
+  > - 引用: `identity.md:277`「`PlainPassword` | `string`（ブランド） | 12 文字以上 128 文字以下。文字の種類は問わない。…」。Schema と Media は自分のファイルで「文字数は Unicode のコードポイントで数える」と定める（`spec/domains/schema.md:993`、`spec/domains/media.md:490`）が、Identity・Workspace・common には同じ定めが無い
+
+#### 申し送り 66
+
+- 問い: 宛先のアカウントが無く、別のアカウントでログインしている人が名前とパスワードで受諾した場合、`email_mismatch` で拒否するか、宛先のアカウントを作って参加させるか
+- 効く 1 か所: `spec/usecases/workspace.md` の `acceptInvitation` の入力と入口
+- 読み手の引用:
+
+  > **申し送り B（条件 3）宛先のアカウントが無く、別のアカウントでログインしている人が、名前とパスワードで受諾した場合**
+  >
+  > - 問い: 入口が、ログイン中のセッションを無視して「アカウントを持たない人」の入力（名前、パスワード）を渡した受諾を、`email_mismatch` で拒否するか、宛先のアカウントを作って参加させるか
+  > - 効く 1 か所: `acceptInvitation` の入力と入口（`spec/usecases/workspace.md:127-129`「入力: 招待の値と、次のどちらか / アカウントを持たない人: 名前、パスワード / アカウントを持つ人: セッションのアカウント」）
+  > - 引用: `spec/domains/workspace.md:948`「ログインしていない人と、アカウントを作って参加する人は `null`」（`viewer` が `null` なので `email_mismatch` にならない）。上流は `spec/scenario/authentication.md:45`「招待の宛先と異なるメールアドレスのアカウントでログインしている場合、CMS は参加を承認させず、宛先が異なることを示す」。テストケースは宛先のアカウントがある場合だけを持つ（`TC-workspace-acceptInvitation-21`、`TC-workspace-inspectInvitation-03`）。画面（P04 の「宛先が異なる」）は内容の確認の段で止めるので、細工した要求だけが当たる
+
+#### 申し送り 67
+
+- 問い: `previewMemberRemoval` をドメインの語で名付け直すか。`listMembers` の出力の説明から、画面の確認の求め方を外すか
+- 効く 1 か所: `spec/usecases/workspace.md` の `previewMemberRemoval` と `listMembers`
+- 読み手の引用:
+
+  > **申し送り C（条件 6）解除の影響の確認と多要素認証の確認のユースケースが、画面の確認の語彙で書かれている**
+  >
+  > - 問い: `previewMemberRemoval` を、確認の画面の段（preview）でなく、ドメインの語（例: 解除するメンバーが発行した有効なトークン）で名付け直すか。`listMembers` の出力の説明から、画面の確認の求め方を外すか
+  > - 効く 1 か所: `spec/usecases/workspace.md` の `previewMemberRemoval` と `listMembers`
+  > - 引用: `spec/usecases/workspace.md:166`「## メンバーの利用の解除の影響を確かめる（`previewMemberRemoval`）」、`:168`「解除の確認に示す、…」、`:150`「権限の変更（WS-02）と所有者の変更（WS-04）の確認は、対象のメンバーが通知設定の権限（`notification:manage`）を新たに持つかどうかを、この権限の組から求める」
+
 ### Token と Audit
 
 #### 申し送り 30
@@ -789,6 +699,37 @@
   > - 問い: 名称を何から読み、どの値で示すかを決めるか（`resolveAccountWorkspaces` の列に `approval.workspaceId` があり、`MemberAccess` が `granted` のときだけ示す、など）。テストケースは結果を決めているが、ユースケースは読むものを挙げていない
   > - 効く 1 か所: `spec/usecases/token.md` の `getDeviceAuthorization`
   > - 引用: `spec/usecases/token.md:297`「…所属ワークスペースの列（…）、承認の時点のワークスペース（ID と名称）」、`spec/testcases/token/getDeviceAuthorization.md:13`「承認の後に、承認したメンバーが W の利用を解除された、または、W が多要素認証を必須にし、承認したアカウントは多要素認証を設定していない | … | 依頼の状態 `approved` を返す。承認の時点のワークスペースを示さない」
+
+#### 申し送り 68
+
+- 問い: `DeviceApprovalEligibility` の判別子 `selectable` を、承認の対象にできるかを表す語に改めるか
+- 効く 1 か所: `spec/usecases/token.md` の `getDeviceAuthorization`
+- 読み手の引用:
+
+  > 4. **ユースケースの出力に入る画面の語彙**
+  >    - 問い: `DeviceApprovalEligibility` の判別子 `selectable`（選べる）を、承認の対象にできるかを表す語に改めるか
+  >    - 効く 1 か所: `getDeviceAuthorization`
+  >    - 引用: `spec/domains/token.md:1141-1148`（`selectable: true` / `selectable: false`）、`:1171`「承認の画面を開いたアカウントが所属するワークスペースの一つを、依頼の対象に選べるかを判定する」、`spec/usecases/token.md:298`（出力が `DeviceApprovalEligibility` を持つ）
+
+#### 申し送り 69
+
+- 問い: `GrantedTokenAccess` を、`actor.kind` と `designation.binding` で対応する直和にするか
+- 効く 1 か所: `spec/domains/token.md` の `GrantedTokenAccess`
+- 読み手の引用:
+
+  > 5. **トークンの認可結果で、実行者と表示の元が対応しない組を型が許す**
+  >    - 引用: `spec/domains/token.md:923-932`。`GrantedTokenAccess` の `actor: TokenActor` と `designation: TokenDesignation` は互いに独立している。`appToken` と `binding: "member"` の組を型が許す。受ける側の `spec/domains/audit.md:111-123` の `AuditActorSource` は、種類ごとに対応させている
+  >    - 代案: `GrantedTokenAccess` を、`actor.kind` と `designation.binding` で対応する直和にする。操作履歴と `Performer` を作る各ユースケースで、絞り込みの分岐が無くなる
+
+#### 申し送り 70
+
+- 問い: 操作履歴の変更の内容の項目を、`AuditOperation` の変種ごとに型で持つか
+- 効く 1 か所: `spec/domains/audit.md` の `AuditChange`
+- 読み手の引用:
+
+  > 6. **操作履歴の変更の内容の項目名を、操作の種類ごとに型で表していない**
+  >    - 引用: `spec/domains/audit.md:169`「`AuditChange = Readonly<{ field: string; …}>`」、`:225`「項目の名前と意味、値を `AuditValue` で表す形は、その操作を行うユースケースが定める」。例: `spec/usecases/token.md:148`（`origins`、`usageLimitMax`、`usageLimitWindowMs`）、`:487`（`baseUrl`）
+  >    - 代案: `AuditOperation` の変種ごとに、`changes` の項目を型で持つ。`preview.url_changed` に `baseUrl` 以外の項目が入る、という起こり得ない状態を排除でき、P25 が項目名を表示する側との対応も型で決まる
 
 ### Media
 
@@ -842,17 +783,51 @@
   > - `spec/testcases/ports/mediaRepository.md` L56（TC-20）「`ConflictError` になる。理由は `MEDIA_IN_PUBLIC_USE` または `MEDIA_NOT_PUBLIC`」
   > - `spec/testcases/ports/mediaUsageRepository.md` L55-56（TC-28、TC-29）「理由は `MEDIA_NOT_PUBLIC` または `MEDIA_IN_PUBLIC_USE`」「理由は `MEDIA_NOT_FOUND` または `MEDIA_IN_USE`」
 
-### Installation
+#### 申し送り 71
 
-#### 申し送り 38
-
-- 問い: 並行した起動で負けた側の `ConflictError` の理由を `INSTALLATION_EXISTS` に決めるか
-- 効く 1 か所: `spec/testcases/installation/bootInstallation.md` の TC-installation-bootInstallation-41
+- 問い: 一覧の検索の「前後の空白」は全角空白（U+3000）を含むか
+- 効く 1 か所: `spec/domains/media.md` の `MediaRepository.findPage`（アダプター）
 - 読み手の引用:
 
-  > 並行した起動で負けた側の `ConflictError` の理由が、一つに決まらない。
-  > - 効く 1 か所: `spec/testcases/installation/bootInstallation.md` の TC-41。
-  > - 引用: `spec/testcases/installation/bootInstallation.md:37`「二つ目の起動は `ConflictError`（理由は問わない）を返し、何も書かない」。一方、`spec/domains/installation.md:687`「`INSTALLATION_EXISTS` | `ConflictError` | 並行した起動で、`Installation` が既にある」、同 345 行「並行した起動は、`InstallationRepository.insert` の一意性で、一方だけが `Installation` を作る」。最初の段の UnitOfWork はアカウントなどの `insert` も含むので、アダプターがどの書き込みで拒否するかで理由が変わり得る。期待結果を `INSTALLATION_EXISTS` に決めるか、エラー表の意味を「理由によらない」に合わせるかを、実装時に決める。
+  > **S-1. `findPage` の検索語で、ASCII 以外の文字の大文字・小文字と、「空白」の範囲**
+  > - 問い: 「英字」は ASCII の A–Z だけを指すのか（全角英字、`É`/`é` などを同じとみなすか）。「前後の空白」は全角空白（U+3000）を含むか
+  > - 効く 1 か所: `MediaRepository.findPage` のアダプター（`MediaListFilter.matches` を使うかどうか）
+  > - 引用: `spec/domains/media.md:838`「英字の大文字と小文字を区別しない。`null` と、空白を除いて空になる文字列は絞り込まない」
+
+#### 申し送り 72
+
+- 問い: `restartStalledDerivatives` が返す「失敗にした件数」を、ユースケースが前後の状態を比べて数えるか、振る舞いが返すか
+- 効く 1 か所: `spec/usecases/media.md` の `restartStalledDerivatives`
+- 読み手の引用:
+
+  > **S-2. `restartStalledDerivatives` が返す「失敗にした件数」の求め方**
+  > - 問い: `MediaDerivatives.restartStalled` は、失敗にしたキーを返さない。ユースケースが前後の状態を比べて数えてよいか、それとも振る舞いが件数を返すか
+  > - 効く 1 か所: `restartStalledDerivatives`
+  > - 引用: `spec/usecases/media.md:351`「**出力**: そのワークスペースで、生成を始め直した派生形式の件数と、失敗にした派生形式の件数」。`spec/domains/media.md:329-332` の `restartStalled` は `DerivativesChange<…>` だけを返す
+
+#### 申し送り 73
+
+- 問い: `listMedia` で管理情報が揃わずに落としたメディアを、総件数 `count` から引くか
+- 効く 1 か所: `spec/usecases/media.md` の `listMedia`
+- 読み手の引用:
+
+  > **S-3. `listMedia` で途中のメディアが消えたときの総件数**
+  > - 問い: `findPage` の後で管理情報が揃わずに落としたメディアを、総件数 `count` から引くか
+  > - 効く 1 か所: `listMedia`
+  > - 引用: `spec/testcases/media/listMedia.md:9`（TC-media-listMedia-05）「画像だけを返す」。`count` には触れていない
+
+#### 申し送り 74
+
+- 問い: TC-ports-mediaRepository-81〜84 の前提の三つの画像を、キーごとに同じ定義で作るか
+- 効く 1 か所: `spec/testcases/ports/mediaRepository.md` の TC-ports-mediaRepository-81〜84
+- 読み手の引用:
+
+  > **S-4. TC-ports-mediaRepository-81〜84 の `definitions` の作り方**
+  > - 問い: 画像 A・B・C が同じキーに違う定義の状態を持つと、記法の「キーごとに、その状態の定義と等しい定義の列」が一つに決まらない。前提の三つの画像を、キーごとに同じ定義で作ると決めてよいか
+  > - 効く 1 か所: `spec/testcases/ports/mediaRepository.md` の該当ケース
+  > - 引用: `spec/testcases/ports/mediaRepository.md:16`「`derivativeStatuses` を指定する `filter` の `definitions` は、断りが無い限り、前提の画像の派生形式の記録が持つキーごとに、その状態の定義と等しい定義の列」
+
+### Installation
 
 #### 申し送り 39
 
@@ -883,3 +858,63 @@
   > `InstallationEnvironment` が、実行環境の読み取りと、保存済みのデータの更新という 2 つの責務を持つ。
   > - 効く 1 か所: `spec/domains/installation.md` の「InstallationEnvironment」。
   > - 引用: `spec/domains/installation.md:1263`「目的: 設置の実行環境から、容量、データの版、更新を持つ版、設置の公開の URL、復旧できる大きさの上限を取得し、保存先と保管先の動作を確かめ、保存済みのデータを更新する」。`updateData` だけが設置のデータを書き、「取得・置き換え・更新の排他」に加わる。データの更新を別のポートに分けても、ドメインの境界と集約の分け方は変わらない。
+
+#### 申し送り 75
+
+- 問い: 利用の再開が出力する「再開した後の設置の状態」は、記録を消した後に求め直した値か、消す前の確認から決まる値か
+- 効く 1 か所: `spec/usecases/installation.md` の `resumeInstallation`
+- 読み手の引用:
+
+  > **利用の再開が出力する「再開した後の設置の状態」は、記録を消した後に状態を求め直した値か、消す前の確認から決まる値か**（条件 3）
+  > - 効く 1 か所: `resumeInstallation`
+  > - 引用: usecases/installation.md 463 行「**出力**: 再開した後の設置の状態（`InstallationState` の `kind`）」、477 行（状態の確認は消す前にだけ書かれている）
+
+#### 申し送り 76
+
+- 問い: 導入時の動作確認は「書き込みが無い」と言えるか（`probe` は保存先とメディアの保管先に確認用の値を書く）
+- 効く 1 か所: `spec/usecases/installation.md` の `runSetupCheck`
+- 読み手の引用:
+
+  > **導入時の動作確認は「書き込みが無い」のか。`probe` は保存先とメディアの保管先に確認用の値を書く**（条件 4）
+  > - 効く 1 か所: `runSetupCheck`
+  > - 引用: usecases/installation.md 196 行「不要。書き込みが無い」と、domains/installation.md 1287 行「`data_store` では、保存先に確認用の値を書き、読み出して一致を確かめ、取り除く」
+
+#### 申し送り 77
+
+- 問い: `capture` は、ほかの取得中の写しを「初めに」消すのか、拒否のときは「消さずに」終えるのか
+- 効く 1 か所: `spec/domains/installation.md` の `BackupStore.capture`
+- 読み手の引用:
+
+  > **`capture` は、ほかの取得中の写しを「初めに」消すのか、拒否のときは「消さずに」終えるのか（拒否するかどうかを決める前に消してはならない）**（条件 4）
+  > - 効く 1 か所: `BackupStore.capture`
+  > - 引用: domains/installation.md 1174 行「初めに、取得中のまま残っているほかのバックアップの写しを消す。続けて…取得する」と、1219 行・1227 行「写しを取らず、…ほかの写しも消さずに、`ConflictError`」
+
+#### 申し送り 78
+
+- 問い: 区画の外のポート（`BackupStore`）が返す `ALREADY_EXISTS` は、common の定義（「同じ区画に」）に当たるか
+- 効く 1 か所: `spec/domains/installation.md` の `BackupStore.capture` / `complete`
+- 読み手の引用:
+
+  > **区画の外のポート（`BackupStore`）が返す `ALREADY_EXISTS` は、common の定義（「同じ区画に」）に当たるか**（条件 4）
+  > - 効く 1 か所: `BackupStore.capture` / `complete`
+  > - 引用: common.md 833 行「`ALREADY_EXISTS` | 同じ区画に、同じ ID の集約が既にある」と、domains/installation.md 1174・1176 行（同じ `id` のバックアップに `ALREADY_EXISTS`）
+
+#### 申し送り 79
+
+- 問い: 「取得・置き換え・更新の排他」を、設置のデータ全体を扱う一つのポートが持つ形にするか
+- 効く 1 か所: `spec/domains/installation.md` の「取得・置き換え・更新の排他」
+- 読み手の引用:
+
+  > **「取得・置き換え・更新の排他」は 1 か所で定めているが、三つのポート（`BackupStore`、`InstallationEnvironment.updateData`、`UnitOfWorkProvider.run`）のアダプターが状態を共有することを要する。設置のデータ全体を扱う操作を一つ増やす（例: データの書き出し）と、表と三つのアダプターに広がる。代案（データ全体を扱う一つのポートが排他を持つ）は、ドメインの境界と集約の分け方を変えない**（条件 7）
+  > - 効く 1 か所: 「取得・置き換え・更新の排他」
+  > - 引用: domains/installation.md 1214 行「写しの取得（`capture`）、置き換え（`restore`）、データの更新（`InstallationEnvironment.updateData`）、設置のデータへの書き込み（UnitOfWork）が重なったときの結果は、この表だけが定める」
+
+#### 申し送り 80
+
+- 問い: 終了前の確認の名簿の状態を、`string` でなく、あり得ない値を排除する型で表すか
+- 効く 1 か所: `spec/domains/installation.md` の `WorkspaceClosure.preview`
+- 読み手の引用:
+
+  > **終了前の確認の名簿の状態が `string` で、あり得ない値を型で排除していない（依存を避けるため）**（条件 7）
+  > - 効く 1 か所: `WorkspaceClosure.preview`
+  > - 引用: domains/installation.md 816 行 `workspace: WorkspaceRef & Readonly<{ status: string }>;`、837 行「（`status`。値は Workspace が定める）」

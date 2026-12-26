@@ -374,7 +374,7 @@ Schema ドメインのユースケースを定める。型、振る舞い、ポ�
 - `WorkspaceContext.collectEvents`
 - `Clock.now`
 
-新しい ID は、`WorkspaceSchema.requiredIds` が返した個数の `ModelId` と `FormId` と、確定の操作の ID 一つを `IdGenerator.generate` で作り、`NewIds` として `commit` に渡す（[../domains/schema.md](../domains/schema.md) の「モデルとフォームの ID の割り当て」）。`SchemaVersionRecord.ofCommit` には、`commit` に渡した準備済みのジョブと、`commit` が返した `WorkspaceSchema` を渡す。
+`commit` に渡す `NewIds` の作り方は [../domains/schema.md](../domains/schema.md) の「モデルとフォームの ID の割り当て」が、`SchemaVersionRecord.ofCommit` に渡すものは同じファイルの「SchemaVersionRecord」の「振る舞い」が定める。
 
 一括のメソッドで行う書き込みは、次のとおり。
 
@@ -385,7 +385,7 @@ Schema ドメインのユースケースを定める。型、振る舞い、ポ�
 | 範囲が変わったトークンの保存 | `TokenRepository.saveMany`（Token のポート） | `applyScopeChange` が範囲を変えたトークンと、`findSelectionScoped` が返した `expectedVersion` の組の列。`applyScopeChange` がそのまま返したトークンを含めない。0 件では呼ばない |
 | 操作履歴 | `AuditLogRepository.appendMany`（Audit のポート） | 反映の一件と、紐付けたフォーム（`FormSettingsSchemaChange.bound`）・トークン（`applyScopeChange` が `bound` を返したもの）ごとの `bootstrap.setting_bound` の列 |
 
-`ContentStagingArea.promote` には、ジョブの ID を渡す。`PublicationLedgerRepository.appendStaged` には、ジョブの ID と、`MigrationRecordHeader`（`NewIds.operationId`、ジョブの `actor`、反映後の版）と、`commit` が返した `WorkspaceSchema` の `modelIds` を渡す。`content.publication_changed` は、`ContentEvents.publicationChanged`（同じ操作の ID）で作り、記録するかどうかは [../domains/content.md](../domains/content.md) の「PublicationLedgerRepository」の呼び方に従う。ユースケースは、変更の一覧、参照元の一覧、通し番号を扱わない。
+`ContentStagingArea.promote` と `PublicationLedgerRepository.appendStaged` に渡す値は、「ほかのドメインとの対応」の表に従う。`content.publication_changed` は、`ContentEvents.publicationChanged`（同じ操作の ID）で作り、記録するかどうかは [../domains/content.md](../domains/content.md) の「PublicationLedgerRepository」の呼び方に従う。ユースケースは、変更の一覧、参照元の一覧、通し番号を扱わない。
 
 #### トランザクション境界
 
@@ -454,7 +454,7 @@ Schema ドメインのユースケースを定める。型、振る舞い、ポ�
 #### 使用するドメインの振る舞い・ポート
 
 - `ApplyStall.before`、`isStalled`
-- `SchemaApplyJobRepository.findInProgress`（`progressedBefore` は `ApplyStall.before(now)`、`limit` は `SchemaLimits.inProgressLimit`）、`findById`、`save`、`SchemaApplyJob.fail`（`interrupted`）
+- `SchemaApplyJobRepository.findInProgress`（「進行中のジョブの中断」の読み方）、`findById`、`save`、`SchemaApplyJob.fail`（`interrupted`）
 - 反映: `WorkspaceSchemaRepository.find`、`save`、`WorkspaceSchema.endApply`
 - `WorkspaceRepository.find`
 - `ContentStagingArea.discard`、`MediaUsageRepository.discardStaged`
@@ -486,7 +486,7 @@ Schema ドメインのユースケースを定める。型、振る舞い、ポ�
 - `WorkspaceSchemaRepository.find`、`SchemaApplyJobRepository.findById`
 - `WorkspaceSchema.status`、`WorkspaceSchema.fingerprints`、`WorkspaceSchema.inProgressApply`
 
-適用中の反映は、読んだ `WorkspaceSchema` の `state.jobId` のジョブを `findById` で読み、`WorkspaceSchema.inProgressApply` に渡して求める。「反映の適用中かを確かめる」も同じ。
+適用中の反映の求め方は、[../domains/schema.md](../domains/schema.md) の「WorkspaceSchema」の「振る舞い」の `inProgressApply` が定める。「反映の適用中かを確かめる」も同じ。
 
 #### トランザクション境界
 

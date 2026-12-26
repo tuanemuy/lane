@@ -17,7 +17,7 @@
   - `workspace.owner_changed`: `owner`。変更前後の所有者のアカウントの名前。所有者がいないワークスペースへの指定（初期所有者の招待の受諾）は、変更前が `null`
 - イベント: Workspace のユースケースは、ドメインイベントを記録しない
 - 権限の組の入力: 標準の役割（`StandardRole.permissions`）、または権限の列（`PermissionSet.create`）で受け取る。出力は、権限の組と、`StandardRole.of` が返す役割
-- 招待の値: 値を受けたユースケースは、[../domains/index.md](../domains/index.md) の「ワークスペースを知らない要求」と、[../domains/common.md](../domains/common.md) の「期限つきの一度きりの値」に従う。値の扱いは [../domains/workspace.md](../domains/workspace.md) の「値オブジェクト」
+- 招待の値: 値を受けたユースケースは、[../domains/index.md](../domains/index.md) の「ワークスペースを知らない要求」と、[../domains/common.md](../domains/common.md) の「期限つきの一度きりの値」に従う。引いた招待を操作の対象にできるかは、`Invitation.isAddressable`（[../domains/workspace.md](../domains/workspace.md) の「Invitation」）で判定する。値の扱いは [../domains/workspace.md](../domains/workspace.md) の「値オブジェクト」
 - 招待の URL: メールの本文に入れる招待の URL は、[../domains/index.md](../domains/index.md) の「URL の組み立て」に従い、`InvitationLink.url` で作る
 
 ### 所属の索引の修復
@@ -114,7 +114,7 @@
 - **認可**: 招待の値。セッションは任意
 - **入力**: 招待の値、セッションのアカウント（ログインしている場合）
 - **出力**: `InvitationInspection`（`acceptable` / `email_mismatch` / `expired` / `accepted` / `revoked` / `invalid`）。`acceptable` の場合は、加えて、宛先のアカウントが既にあるか
-- **使用するドメインの振る舞い・ポート**: `SecretTokenIssuer.workspaceOf`、`SecretTokenIssuer.digest`、`InvitationTokenDigest.create`、`WorkspaceDirectory.findById`（名簿の項目。ワークスペースの名称を持つ）、取り出したワークスペースの区画の `InvitationRepository.findByTokenDigest`、`WorkspaceRepository.find`、`AccessPolicyRepository.find`、ログインしている場合は、`AccountRepository.findById`（Identity。セッションのアカウントのメールアドレス）と、同じ区画の `MemberRepository.findByAccount`、`Clock.now`、`Invitation.lapsedAt`、`OneTimeValueRetention.isForgotten`、`InvitationProcess.inspect`（`viewer` は、セッションのアカウントのメールアドレスと、そのアカウントの区画の `Member`。ログインしていなければ `null`）、`StandardRole.of`、`AccountRepository.findByEmail`（Identity。`acceptable` の場合だけ）
+- **使用するドメインの振る舞い・ポート**: `SecretTokenIssuer.workspaceOf`、`SecretTokenIssuer.digest`、`InvitationTokenDigest.create`、`WorkspaceDirectory.findById`（名簿の項目。ワークスペースの名称を持つ）、取り出したワークスペースの区画の `InvitationRepository.findByTokenDigest`、`WorkspaceRepository.find`、`AccessPolicyRepository.find`、ログインしている場合は、`AccountRepository.findById`（Identity。セッションのアカウントのメールアドレス）と、同じ区画の `MemberRepository.findByAccount`、`Clock.now`、`Invitation.isAddressable`、`InvitationProcess.inspect`（`viewer` は、セッションのアカウントのメールアドレスと、そのアカウントの区画の `Member`。ログインしていなければ `null`）、`StandardRole.of`、`AccountRepository.findByEmail`（Identity。`acceptable` の場合だけ）
 - **トランザクション境界**: UnitOfWork は不要。書き込みがない
 
 ## 招待を受諾する（`acceptInvitation`）
@@ -129,7 +129,7 @@
   - アカウントを持つ人: セッションのアカウント
 - **出力**: 参加したワークスペースの ID、メンバーの ID、`MemberAccess`（`granted` / `mfa_setup_required`）。アカウントを作った場合は、加えて、結果の種類 `started`（セッションの値と有効期限）/ ログインが要る（`SessionIssuance.start` の `login_required` の場合は `retryAt` を添える）
 - **使用するドメインの振る舞い・ポート**:
-  - 事前の確認: `SecretTokenIssuer.workspaceOf`、`SecretTokenIssuer.digest`、`InvitationTokenDigest.create`、`WorkspaceDirectory.findById`（名簿の状態）、取り出したワークスペースの区画の `InvitationRepository.findByTokenDigest`、`WorkspaceRepository.find`、`AccessPolicyRepository.find`、`MemberRepository.findByAccount`（セッションのアカウントの `Member`。`viewer.member` に渡す）、`JoiningGuardRepository.findById`（そのアカウントの参加の囲い）、`JoiningGuard.ticket`、`AccountRepository.findByEmail`（宛先のアカウントの有無）、`AccountRepository.findById`（セッションのアカウント）、`Clock.now`、`Invitation.lapsedAt`、`OneTimeValueRetention.isForgotten`、`InvitationProcess.availability`。`viewer` は、セッションのアカウントがあれば、そのメールアドレスと `Member`。無ければ `null`
+  - 事前の確認: `SecretTokenIssuer.workspaceOf`、`SecretTokenIssuer.digest`、`InvitationTokenDigest.create`、`WorkspaceDirectory.findById`（名簿の状態）、取り出したワークスペースの区画の `InvitationRepository.findByTokenDigest`、`WorkspaceRepository.find`、`AccessPolicyRepository.find`、`MemberRepository.findByAccount`（セッションのアカウントの `Member`。`viewer.member` に渡す）、`JoiningGuardRepository.findById`（そのアカウントの参加の囲い）、`JoiningGuard.ticket`、`AccountRepository.findByEmail`（宛先のアカウントの有無）、`AccountRepository.findById`（セッションのアカウント）、`Clock.now`、`Invitation.isAddressable`、`InvitationProcess.availability`。`viewer` は、セッションのアカウントがあれば、そのメールアドレスと `Member`。無ければ `null`
   - 設置の区画（前段）: `MembershipIndex.beginJoining`（`since` は、ユースケースの初めに求めた現在時刻）。アカウントを作る場合は、加えて、`AccountName.create`、`PlainPassword.create`、`PasswordHasher.hash`、`IdGenerator.generate`、`Account.create`、`AccountRepository.insert`（Identity）
   - ワークスペースの区画（後段）: `InvitationRepository.findByTokenDigest`、`WorkspaceRepository.find`、`AccessPolicyRepository.find`、`MemberRepository.findByAccount`（`InvitationProcess.accept` の `member` に渡す）、`JoiningGuardRepository.findById`、`IdGenerator.generate`、`Clock.now`、`InvitationProcess.accept`（`acceptor` は、アカウントを作った受諾なら `new_account`、セッションのアカウントの受諾なら `existing_account`。`joining` は、事前の確認で読んだ囲いの世代）、`MemberRepository.insert`、`InvitationRepository.save`、`AccessPolicyRepository.save`、`JoiningGuardRepository.insert` または `save`、`AuditLogRepository.append`・`appendMany`
   - 設置の区画（確かめ直し）: `MembershipIndex.confirm`。アカウントを作った場合は、加えて、`LoginAttemptPolicy.key`・`limit`、`UsageLimiter.check`、`SecretTokenIssuer.issue`、`SessionTokenDigest.create`、`IdGenerator.generate`、`SessionIssuance.start`、`SessionRepository.insert`（`started` の場合）（Identity）
@@ -165,13 +165,15 @@
 
 ## メンバーの利用の解除の影響を確かめる（`previewMemberRemoval`）
 
-解除の確認に示す、対象のメンバーが発行したアプリに紐付くトークンを返す。
+解除の確認に示す、対象のメンバーが発行したアプリに紐付くトークンと、対象のメンバーに紐付くトークンを返す。
 
 - **シナリオ**: WS-03（手順 2）
 - **認可**: `member`。`member:manage`
 - **入力**: `Actor`、ワークスペースの ID、対象のメンバーの ID
-- **出力**: 対象のメンバーが発行した、アプリに紐付くトークンのうち、`Token.standing` が `active` のものの名称（`Token.label`）の列
-- **使用するドメインの振る舞い・ポート**: `MemberRepository.findById`、`TokenRepository.findPage`（Token。`TokenListFilter` の `relatedMember` と、`origins` に `manual` と `bootstrap`。該当が尽きるまでページを進める。返る `ListedToken` の `token` を使う）、`Clock.now`、`Token.standing`、`Token.label`（Token）
+- **出力**: 次の二つの列。どちらも、`Token.standing` が `active` のトークンだけを含む
+  - 対象のメンバーが発行した、アプリに紐付くトークンの名称（`Token.label`）の列
+  - 対象のメンバーに紐付くトークンの発行の経路（`Token.designation`）の列
+- **使用するドメインの振る舞い・ポート**: `MemberRepository.findById`、`TokenRepository.findPage`（Token。`TokenListFilter` の `relatedMember` と `origins` の組で、`origins` に `manual` と `bootstrap` を指定した読み取りと、`device` と `preview` を指定した読み取り。どちらも該当が尽きるまでページを進める。返る `ListedToken` の `token` を使う）、`Clock.now`、`Token.standing`、`Token.label`、`Token.designation`（Token）
 - **トランザクション境界**: UnitOfWork は不要。書き込みがない
 
 ## メンバーの利用を解除する（`removeMember`）

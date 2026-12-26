@@ -362,16 +362,14 @@ const MediaDerivatives: {
 | 現在の状態 | 候補の定義との関係 | 結果 |
 | --- | --- | --- |
 | そのキーの状態が無い | 定義が追加された | 候補を生成の対象にした `generating`（`previous` は `null`） |
-| `generating` または `failed` | 生成の対象の定義と等しい | 変えない |
-| `ready` | `current` の定義と等しい | 変えない |
-| `ready` | `current` の定義と異なる | 候補を生成の対象にした `generating`。`previous` は `current` |
-| `generating` または `failed` | 生成の対象の定義と異なる | 候補を生成の対象にした `generating`。`previous` は引き継ぐ |
+| そのキーの状態がある | 状態の定義（`DerivativeState.definition`）と等しい（`DerivativeState.isSameDefinition`） | 変えない |
+| `ready` | 状態の定義と異なる | 候補を生成の対象にした `generating`。`previous` は `current` |
+| `generating` または `failed` | 状態の定義と異なる | 候補を生成の対象にした `generating`。`previous` は引き継ぐ |
 
 - 新しく `generating` にした状態は、`requestedAt` が `now`、`restarts` が 0
 - 候補に無いキーの状態は取り除く。取り除いた状態が持つ生成済みの派生形式（`current`、`previous`）と、生成の対象（`generating`、`failed` の `target`）の `DerivativeObjectKey` を `discarded` に入れる
 - 生成の対象を候補に置き換えた `generating` と `failed` の状態は、置き換える前の生成の対象の `DerivativeObjectKey` を `discarded` に入れる。前の処理が、その世代の実体を保管済みであり得る。実体が無い位置の消去は成功する
 - `discarded` は、この変更の後に、どの状態も指さない実体（「ObjectRemoval」）
-- 定義の等しさは、`definition` の値の一致で決める
 - 新しい生成の対象の世代は、候補の世代。変えなかったキーの候補の世代は、使わない。振る舞いは、世代の値を作らない
 - 状態が一つも変わらなければ、`Unchanged` を返す
 - `started` は、新しく `generating` にしたキー。キーの昇順。変えなかったキーと、取り除いたキーを含まない。`applyDefinitions` はイベントを発行しない。生成を起こすイベントは、ユースケースが `requestGeneration` で作る
@@ -384,7 +382,7 @@ const MediaDerivatives: {
 | そのキーの状態 | 生成状況 |
 | --- | --- |
 | 無い | `generating` |
-| 状態の定義（`generating` と `failed` は `target.definition`、`ready` は `current.definition`）が、その定義から `key` を除いた値と異なる | `generating` |
+| 状態の定義（`DerivativeState.definition`）が、その定義から `key` を除いた値と異なる（`DerivativeState.isSameDefinition` が偽） | `generating` |
 | それ以外 | 状態の `status` |
 
 - 上の二つの `generating` は、「定義の適用」が `generating` にする状態。適用の前から生成中として示す
@@ -631,11 +629,18 @@ type DerivativeState =
     }>;
 
 type DerivativeStatus = DerivativeState["status"];
+
+const DerivativeState: {
+  definition(state: DerivativeState): DerivativeTarget["definition"];
+  isSameDefinition(a: DerivativeTarget["definition"], b: DerivativeTarget["definition"]): boolean;
+};
 ```
 
 - `generation` は、生成の対象を見分ける値。順序を持たず、等しいかどうかだけを比べる
 - `propose` は、定義と、ユースケースが `IdGenerator.generate` で作った値から、生成の対象の候補を作る。候補の `definition` は、定義から `key` を除いた値。派生形式のキーは、`MediaDerivatives` の `states` のキーと、候補のキーだけが持つ。世代の値は不変条件（「MediaDerivatives」）に従う
 - `DerivativeTarget.definition` は、生成に使う定義。`GeneratedDerivative` の `definition` は、生成に使った定義
+- `definition` は、状態の定義を返す。`generating` と `failed` は `target.definition`、`ready` は `current.definition`。「定義の適用」と「生成状況」が、状態と定義を比べるときに使う
+- `isSameDefinition` は、二つの定義の値がすべて一致すれば真。定義の等しさは、この関数だけが決める
 - `previous` は、定義の変更の前に生成済みだった派生形式。`generating` と `failed` の間、配信を続ける
 - `requestedAt` は、生成を始めた、または最後に始め直した日時。`restarts` は、定期ジョブが始め直した回数で、0 以上 `DerivativePolicy.maxRestarts` 以下の整数。`generating` を離れると、回数は持たない
 - `DerivativeFailure.reason` は、失敗の理由。派生形式一つの生成が失敗したときの理由は、この表だけが決める。生成するユースケースは、失敗した段に当たる理由を `MediaDerivatives.fail` に渡す
@@ -888,7 +893,7 @@ type MediaErrorCode =
 | `STORAGE_TIMED_OUT` | `SystemError` | `MediaStorage` の呼び出しの打ち切り。条件は `MediaStorage` の契約が定める |
 | `IMAGE_PROCESSING_TIMED_OUT` | `SystemError` | `ImageProcessor.measure` の打ち切り。条件は `ImageProcessor` の契約が定める |
 
-共通の理由（`STALE_VERSION`、`ALREADY_EXISTS`、`WORKSPACE_NOT_ACTIVE`、`INVALID_QUERY`、`ACTOR_NOT_ALLOWED`、`PERMISSION_MISSING`）は [common.md](common.md) が定める。
+共通の理由（`STALE_VERSION`、`ALREADY_EXISTS`、`RESTORE_IN_PROGRESS`、`WORKSPACE_NOT_ACTIVE`、`INVALID_QUERY`、`ACTOR_NOT_ALLOWED`、`PERMISSION_MISSING`、`MFA_SETUP_REQUIRED`、`InvalidPagination`）は [common.md](common.md) が定める。
 
 ## ドメインサービス
 
@@ -1191,7 +1196,7 @@ interface MediaUsageRepository {
 - 並行性: 楽観ロックを使わない。同じ `holderId` への並行した置き換え（`replaceMany`、`promoteStaged`）は、どちらも確定し、使用箇所は、後に確定した側の内容になる。使う側が、自分の集約の楽観ロックと書き込みの条件で順序を決める
 - 可視性: 確定した使用箇所は、以後の読み取りに即座に現れる
 - 読み取りと、削除・非公開化の保護（`MediaRepository` の `delete` と `save` の契約）は、同じ記録から決まる
-- 書き込みは、使う側のユースケースが、自分の内容の保存と同じ UnitOfWork で呼ぶ。使う側のリポジトリの契約は、使用箇所を読み書きしない
+- 書き込みを呼ぶ側と、使う側のリポジトリとの分担は、[index.md](index.md) の「参照の記録と保護」が定める
 
 ### MediaDerivativesRepository
 

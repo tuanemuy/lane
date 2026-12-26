@@ -11,3 +11,4 @@
 | TC-token-changeBrowserTokenRestrictions-08 | アプリ連携の権限を持つメンバー。手動発行したサーバー用トークン | 利用元の限定を指定して保存する | `BusinessRuleError`（`RestrictionNotChangeable`）。トークンは変わらない |
 | TC-token-changeBrowserTokenRestrictions-12 | アプリ連携の権限を持つメンバー | 存在しないトークンの ID を指定して保存する | `NotFoundError`。操作履歴を追記しない |
 | TC-token-changeBrowserTokenRestrictions-10 | アプリ連携の権限を持たないメンバー。ブラウザ用トークン T | 利用元の限定を変えて保存する | `ForbiddenError`（`PERMISSION_MISSING`）。不足する権限（`integration:manage`）を示す。T は変わらない |
+| TC-token-changeBrowserTokenRestrictions-13 | アプリ連携の権限を持つメンバー。利用元を `https://a.example` に限定し、利用量の制限を上限 100・期間 60 秒に持つブラウザ用トークン T | 利用元を `https://b.example` にし、利用量の制限を変えずに保存する | `token.restrictions_changed` の操作履歴を残す。`changes` は `origins` だけを持ち、`origins` が `["https://a.example"]` から `["https://b.example"]` |

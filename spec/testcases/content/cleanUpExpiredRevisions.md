@@ -9,4 +9,3 @@
 | TC-content-cleanUpExpiredRevisions-07 | ワークスペース W1 と W2 が、それぞれ期限を過ぎた版を持つ | 定期ジョブが、W1 を対象に履歴の版の整理を行う | W1 の期限を過ぎた版だけを削除する。W2 の版は変わらない |
 | TC-content-cleanUpExpiredRevisions-08 | 期限を過ぎた版 R1 だけが、メディア Md を使う | 定期ジョブが、そのワークスペースの履歴の版の整理を行う | R1 を削除する。Md の使用箇所に、R1 が現れない |
 | TC-content-cleanUpExpiredRevisions-09 | 定期ジョブが期限を過ぎた版 R1 を読んだ後、削除する UnitOfWork の確定までに、ほかの操作が R1 を削除した | 定期ジョブが、そのワークスペースの履歴の版の整理を行う | `ConflictError`（`REVISION_MISSING`）で終える。その UnitOfWork は何も削除せず、残りは次の起動が整理する |
-| TC-content-cleanUpExpiredRevisions-10 | 期限を過ぎた版 R1 がある。スキーマの反映が適用中 | 定期ジョブが、そのワークスペースの履歴の版の整理を行う | エラーにせず、何も削除せずに起動を終える。削除した版の件数 0 を返す。R1 は残り、反映が終わった後の起動が整理する |

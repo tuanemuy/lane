@@ -589,6 +589,7 @@ const MediaReference: {
 
 - `alt` は代替テキスト、`caption` はキャプション。使用箇所ごとに持ち、メディアの側の説明と別に保つ
 - `alt` と `caption` は、空文字列を `null` に正規化する。長さは `maxLength` 文字以下。この上限はスキーマの制約でない
+- `maxLength` の値は、[../scenario/app-integration.md](../scenario/app-integration.md) の APP-12 の「使用箇所ごとの代替テキストとキャプションの長さ」
 - メディアの側の説明（共有する説明）の変更は、`MediaReference` を書き換えない。共有する説明を使用箇所へ写すことと取り込むことは、編集の入力を組み立てる側が、Media の読み取りで得た共有する説明で `alt` と `caption` を置き換え、下書きの保存がその値を保存する
 
 ### RichText
@@ -655,6 +656,8 @@ type RichTextChange = Readonly<{ nodeType: string }> &
 | `RichTextLink` の `content` | 同じワークスペースのコンテンツを指す。コンテンツ参照として扱う |
 | リストの項目の `blocks`、`blockquote` の `blocks` | 1 個以上 |
 | リストの入れ子 | `limits.listDepth` 段まで |
+
+`limits` の `externalUrlLength` と `listDepth` の値は、[../scenario/app-integration.md](../scenario/app-integration.md) の APP-12 の「本文のリンクの外部の URL の長さ」「本文のリストの入れ子の深さ」。
 
 リストの項目と引用の中に置けるブロックは、段落とリスト（`RichTextNestedBlock`）。見出し、引用、画像は、最上位のブロックにだけ置く。置けない位置のブロックは、型で表せない。
 
@@ -1435,6 +1438,26 @@ const MediaUsages: {
 - `saved` は、その UnitOfWork が書くコンテンツ。`recorded` は、その UnitOfWork が追加する版。`removedContents` は、その UnitOfWork が削除するコンテンツ。`removedRevisions` は、その UnitOfWork が削除する版のすべてで、コンテンツとともに削除される版を含む
 - 結果は、同じ持ち主を一度だけ含む
 
+### RemainingHolders
+
+削除の確認で、メディアを使用する持ち主とコンテンツを保護する参照で参照する持ち主のうち、削除の後に残る持ち主を求める。削除の後も使用・参照されるかは、この関数だけが決める。
+
+```ts
+type HolderRemoval = Readonly<{
+  contents: readonly ContentId[];
+  revisions: readonly RevisionId[];
+}>;
+
+const RemainingHolders: {
+  of(holders: readonly BodyHolder[], removal: HolderRemoval): readonly BodyHolder[];
+};
+```
+
+- `holders` は、一つのメディアを使用する持ち主、または一つのコンテンツを保護する参照で参照する持ち主のすべて。メディアの使用の持ち主は、`MediaUsageRepository` の `holderId` を `BodyHolder.parse` に通して求める。コンテンツへの参照の持ち主は、`InboundReference` の `source` の `contentId` と `holder`
+- `removal` は、同じ確定で削除するもの。`contents` は完全削除するコンテンツ、`revisions` は削除する履歴の版
+- 結果は、`holders` のうち、`contentId` が `removal.contents` に含まれる持ち主（公開内容、下書き、版）と、`revisionId` が `removal.revisions` に含まれる版の持ち主を除いたもの
+- 結果が空でなければ、そのメディアまたはコンテンツは、削除の後も使用・参照される
+
 ### ContentDiff
 
 二つの内容の差分を、項目ごとに求める。
@@ -1557,7 +1580,7 @@ type DeliveryFailure =
 
 規則は「取得と検索の規則」が定める。
 
-- `limits` の `filters`、`expansionDepth`、`referencedContents`、`uniqueMatches` の値は、[../scenario/app-integration.md](../scenario/app-integration.md) の APP-12 の「絞り込みの条件の数」「展開する参照の深さ」「1 回の取得で読む参照先の件数」「一意な値による取得で複数のコンテンツが該当したときに示すコンテンツの件数」
+- `limits` の `filters`、`expansionDepth`、`referencedContents`、`uniqueMatches`、`searchTermLength` の値は、[../scenario/app-integration.md](../scenario/app-integration.md) の APP-12 の「絞り込みの条件の数」「展開する参照の深さ」「1 回の取得で読む参照先の件数」「一意な値による取得で複数のコンテンツが該当したときに示すコンテンツの件数」「検索語の長さ」
 - `searchFields` は、モデルの `listFields` のうちテキストの項目を返す。管理の検索と候補の検索が、検索語を照らす項目
 - `validateQuery` と `validateCandidates` は、不整合が無い条件を、リポジトリに渡せる型（`ContentListQuery`、`CandidateQuery`）にして返す。不整合がある条件は、不整合をすべて返す。`validateQuery` は、`filters` の表記を、項目の値の種類で値にする（「絞り込み」）
 - `QueryIssue` は、不整合の対象（`subject`）ごとに、その対象で生じる理由だけを持つ。`filter` と `expansion` の `index` は、指定の位置（0 始まり）。`filters` は条件の数、`depth` は展開の深さで、項目を持たず、上限の値（`limit`）を持つ。`limit` は、`filters` では `limits.filters`、`depth` では `limits.expansionDepth`
@@ -1912,7 +1935,7 @@ const BodyHolder: {
 const ContentPortLimits: { chunk: 100; ids: 500; revisionTargets: 1000 };
 ```
 
-一つの確定が、ポートの拒否の理由の複数に当たる場合、ポートは、当たる理由のどれか一つの `ConflictError` を返す。どの理由を返すかは約束しない。残る公開内容と下書きの両方から参照される対象の `deleteMany`（`PUBLISHED_REFERENCE_REQUIRED` と `REFERENCED`）が当たる。事前の確認（`PublicationRules`）が違反をすべて示す。
+一つの確定が、ポートの拒否の理由の複数に当たる場合、ポートは、当たる理由のどれか一つの `ConflictError` を返す。当たる理由に `ALREADY_EXISTS` を含む場合は `ALREADY_EXISTS` を返す（[common.md](common.md) の「TransactionalRepository」）。含まない場合、どの理由を返すかは約束しない。残る公開内容と下書きの両方から参照される対象の `deleteMany`（`PUBLISHED_REFERENCE_REQUIRED` と `REFERENCED`）が当たる。事前の確認（`PublicationRules`）が違反をすべて示す。
 
 ### ContentRepository
 
@@ -1950,7 +1973,7 @@ interface ContentRepository extends Omit<TransactionalRepository<Content, Conten
 | `save` | 楽観ロックで保存する。コンテンツへの参照と `uniqueValues` の記録を、保存する内容のものに置き換える。下の「確定の時点の整合性」を適用する |
 | `saveMany` | 複数のコンテンツを、一回の呼び出しで、`save` と同じ契約で保存する。全部を保存するか、何も保存しないかのどちらかになる。`items` は `ContentBatch.maxContents` 件まで。空の `items` は、何も変えずに成功する |
 | `findByIds` | 指定した ID のうち、存在するコンテンツを返す。コンテンツID の昇順で返す。`ids` は `ContentPortLimits.ids` 個まで。`ExpectedVersion` を返す |
-| `findSingle` | 指定した単一モデルの、通常の管理対象にあるコンテンツを返す。無ければ `null`。ごみ箱のコンテンツを返さない |
+| `findSingle` | 指定した単一モデルの、通常の管理対象にあるコンテンツを返す。無ければ `null`。ごみ箱のコンテンツを返さない。`cardinality` が `collection` のコンテンツは返さないので、単一モデルでない `modelId` には `null` を返す |
 | `findPage` | `query` に該当するコンテンツと、該当する総件数（`count`）を返す。対象、条件を適用する内容、一致の規則、順序は、「取得と検索の規則」が定める（`scope` が `public` は「返す内容」の公開取得、`preview` は同じ節のプレビュー取得から「プレビュー取得で返さない下書き」を除いたもの、`management` は「管理の検索と絞り込み」） |
 | `findPreviewExcluded` | 指定したモデルの、「プレビュー取得で返さない下書き」の対象の件数と、コンテンツID の昇順で先頭 `SchemaLimits.sampleLimit` 件（[schema.md](schema.md)）を返す |
 | `findCandidates` | `query` に該当するコンテンツと、該当する総件数（`count`）を返す。対象、一致の規則、順序は、「取得と検索の規則」の「管理の検索と絞り込み」の `CandidateQuery` の規則が定める |
@@ -1971,9 +1994,9 @@ interface ContentRepository extends Omit<TransactionalRepository<Content, Conten
 
 | 理由 | 拒否する確定後の状態 |
 | --- | --- |
-| `SINGLE_EXISTS` | `cardinality` が `single` のコンテンツが、同じ `modelId` の通常の管理対象に二つ以上ある。ごみ箱のコンテンツは数えない |
+| `SINGLE_EXISTS` | 単一モデルの条件に反する（「Content」の「不変条件」） |
 | `UNIQUE_VALUE_TAKEN` | 一意な値が重複する（「Content」の「不変条件」） |
-| `REFERENCE_NOT_PUBLISHED` | 公開内容が、保護する参照の記録で、通常の管理対象の公開中のコンテンツでないものを参照する。書いた公開内容の参照先が公開中でない場合に返す |
+| `REFERENCE_NOT_PUBLISHED` | 公開内容の保護する参照の記録が、公開内容の保護する参照の条件に反する（「Content」の「不変条件」）。書いた公開内容の参照先が公開中でない場合に返す |
 | `PUBLISHED_REFERENCE_REQUIRED` | 同じ状態を、参照先の側の書き込み（公開内容をなくす `save` と `saveMany`、`deleteMany`）が生じさせた場合に返す |
 
 - 判定は、確定後の状態に対して行う。同じ UnitOfWork で公開する対象間の参照と自己参照、同じ UnitOfWork で公開内容をなくす対象間の参照は、違反にならない
@@ -2151,7 +2174,6 @@ interface EditingPresenceStore {
 - 参照整合性を持たない。コンテンツとメンバーの存在は確かめない。削除されたコンテンツの記録は、失効で消える
 - `deleteByWorkspace` は、呼び出しの後の `put` を妨げない。認可とコンテンツの読み取りを終えていた `announceEditing` が、`deleteByWorkspace` の後に `put` した記録は残り、`expiresAt` で失効して、定期ジョブ「編集中の記録の掃除」（`deleteExpired`）が削除する。ワークスペースを名簿から外した後に残った記録も同じ
 - 記録が失われても、保存済みのコンテンツに影響しない
-- バックアップの範囲は、[installation.md](installation.md) の「BackupStore」の契約が定める。復旧の後に残った記録は、失効で消える
 
 ### ContentStagingArea
 
@@ -2187,7 +2209,7 @@ interface ContentStagingArea {
 | `cursor` | 準備領域に書いたコンテンツと版の件数と、それぞれの最大の ID を返す。準備領域が無い場合は、件数 0 と `null` を返す |
 | `listContentReports` | 準備領域の報告を、コンテンツID の昇順で返す。`after` より後ろの ID から `limit` 件まで。`limit` は `ContentPortLimits.chunk` 以下 |
 | `listRevisionReports` | 準備領域の版の報告を、版の ID の昇順で返す。`after` より後ろの ID から `limit` 件まで。`limit` は `ContentPortLimits.chunk` 以下 |
-| `findDuplicates` | 準備領域の変換結果のうち、指定したモデルに属し、公開内容を持つコンテンツについて、公開内容の `uniqueValues` の `field` の値が一致するコンテンツの組を返す。二件以上が同じ値を持つ組だけを返す。未設定の値どうしは、一致する組に数えない。組の件数（`total`）と、組に属するコンテンツの全件数（`contentCount`）と、組の中で最小のコンテンツID の昇順で先頭 `SchemaLimits.sampleLimit` 組（[schema.md](schema.md)）を返す。組の `contents` は、コンテンツID の昇順で `SchemaLimits.sampleLimit` 件まで |
+| `findDuplicates` | 準備領域の変換結果のうち、指定したモデルの `field` の項目で、一意な値の重複（「Content」の「不変条件」）に当たるコンテンツを、重複する値ごとの組にして返す。組の件数（`total`）と、組に属するコンテンツの全件数（`contentCount`）と、組の中で最小のコンテンツID の昇順で先頭 `SchemaLimits.sampleLimit` 組（[schema.md](schema.md)）を返す。組の `contents` は、コンテンツID の昇順で `SchemaLimits.sampleLimit` 件まで |
 | `promote` | 区画のコンテンツ、履歴の版、参照の記録、一意な値の記録を、準備領域の変換結果に切り替える。`result` が `null` のコンテンツと版は削除する。切り替えは、呼び出した UnitOfWork の確定と、全部成功か全部反映されないかを共にする。変換結果の量によらない。確定の後、準備領域は無くなる |
 | `discard` | 準備領域を破棄する。無い場合も成功する。破棄は UnitOfWork の確定で反映する。破棄した準備領域は、何も書いていない準備領域と同じに扱う。`cursor` は件数 0 と `null`、`list*` と `findDuplicates` は空を返し、同じ `jobId` への `put*` は新しく書ける |
 | `deleteAll` | 区画のすべての準備領域の変換結果と報告を、削除する。件数の単位は、コンテンツの変換結果と版の変換結果の一件ごと（報告は、その結果とともに消える）。利用終了の消去が使う |
@@ -2294,7 +2316,7 @@ Content の中の順の前提は一つ。
 
 ## エラー
 
-`ContentErrorCode` は、Content の `BusinessRuleError`、`ConflictError`、`ForbiddenError`、`SystemError` の理由と、初期構成の宣言の問題の理由をすべて列挙する。共通の理由（`STALE_VERSION`、`ALREADY_EXISTS`、`SCHEMA_CHANGED`、`WORKSPACE_NOT_ACTIVE`、`INVALID_QUERY`、`PERMISSION_MISSING`）は [common.md](common.md) が、メディアの理由（`MEDIA_NOT_FOUND`、`MEDIA_NOT_PUBLIC`、`MEDIA_IN_USE`、`MEDIA_IN_PUBLIC_USE`）は [media.md](media.md) が定める。
+`ContentErrorCode` は、Content の `BusinessRuleError`、`ConflictError`、`ForbiddenError`、`SystemError` の理由と、初期構成の宣言の問題の理由をすべて列挙する。共通の理由（`STALE_VERSION`、`ALREADY_EXISTS`、`RESTORE_IN_PROGRESS`、`SCHEMA_CHANGED`、`WORKSPACE_NOT_ACTIVE`、`INVALID_QUERY`、`PERMISSION_MISSING`、`ACTOR_NOT_ALLOWED`、`MFA_SETUP_REQUIRED`）は [common.md](common.md) が、メディアの理由（`MEDIA_NOT_FOUND`、`MEDIA_NOT_PUBLIC`、`MEDIA_IN_USE`、`MEDIA_IN_PUBLIC_USE`）は [media.md](media.md) が定める。
 
 | 種類 | コード | 意味 |
 | --- | --- | --- |

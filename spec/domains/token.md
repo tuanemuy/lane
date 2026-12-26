@@ -249,7 +249,7 @@ const Token: {
 | `relatedAccountId` | 関係するメンバーのアカウントを返す。アプリに紐付くトークンは `issuer.accountId`、メンバーに紐付くトークンは `member.accountId`。操作履歴の実行者の名称（関係するメンバーのアカウントの名前）を読むのに使う |
 | `shouldRecordUse` | 最終利用日時（「TokenRepository」の `recordUse`）が `null`、または `now` が `lastUsedAt` の 60 秒後以降なら真 |
 | `isListed` | 「一覧に載るトークン」の条件を満たせば真 |
-| `isAddressable` | ID で指す操作の対象にできるトークンなら真。`OneTimeValueRetention.isForgotten(Token.lapsedAt(token), now)` が偽のトークン。状態によらない |
+| `isAddressable` | ID または値で指す操作の対象にできるトークンなら真。`OneTimeValueRetention.isForgotten(Token.lapsedAt(token), now)` が偽のトークン。状態によらない |
 
 期限切れと期限内の境界は、[common.md](common.md) の「期限つきの一度きりの値」が定める。`Token`、`PreviewExchange`、`DeviceAuthorization` の振る舞いの「期限切れ」「期限内」は、この境界を指す。
 
@@ -362,6 +362,7 @@ const PreviewExchange: {
   ): RedeemedPreviewExchange;
   standing(exchange: PreviewExchange, now: Date): PreviewExchangeStanding;
   lapsedAt(exchange: PreviewExchange): Date;
+  isAddressable(exchange: PreviewExchange, now: Date): boolean;
 };
 ```
 
@@ -371,6 +372,7 @@ const PreviewExchange: {
 | `redeem` | 期限切れなら `BusinessRuleError`（`PreviewExchangeExpired`）。それ以外は `redeemed` にし、発行したトークンを記録する。期限は `PreviewExchangeProcess.redeem` が先に確かめる |
 | `standing` | `pending` で期限内なら `usable`、期限切れなら `expired`。`redeemed` は `redeemed` |
 | `lapsedAt` | [common.md](common.md) の「期限つきの一度きりの値」の既定の値を返す |
+| `isAddressable` | 引き換えの値で引いた操作の対象にできる引き換えなら真。`OneTimeValueRetention.isForgotten(PreviewExchange.lapsedAt(exchange), now)` が偽の引き換え。状態によらない |
 
 不変条件。
 
@@ -414,9 +416,7 @@ type DeviceDenial =
   | Readonly<{ reason: "denied_by_account" }>
   | Readonly<{ reason: "insufficient_permissions"; refusals: readonly GrantRefusal[] }>;
 
-type DeviceRefusal =
-  | Readonly<{ reason: "insufficient_permissions"; refusals: readonly GrantRefusal[] }>
-  | Readonly<{ reason: "member_unavailable" }>;
+type DeviceRefusal = MemberTokenRefusal;
 
 type DeniedDeviceAuthorization = DeviceAuthorizationBase &
   Readonly<{ status: "denied"; deniedAt: Date; denial: DeviceDenial }>;
@@ -445,7 +445,7 @@ type DeviceAuthorizationStanding = "pending" | "approved" | "denied" | "redeemed
 | `approval.tokenExpiresAt` | `approvedAt` の `TokenLifetimePolicy.deviceTokenMs` 後。承認の画面に示し、発行するトークンの期限にする |
 | `version` | 生成時は 0。状態を変える振る舞い（`approve`、`deny`、`redeem`）ごとに 1 増える |
 
-`DeviceRefusal` は、承認の後に成り立たなくなった依頼の受け取りに返す理由。依頼に保存しない。条件は `DeviceAuthorizationProcess.refusal` が定める。
+`DeviceRefusal` は、承認の後に成り立たなくなった依頼の受け取りに返す理由。依頼に保存しない。条件は `MemberTokenIssuance.refusal` が定める。
 
 承認の値と受け取りの値は、[common.md](common.md) の「期限つきの一度きりの値」に従う。
 
@@ -482,6 +482,7 @@ const DeviceAuthorization: {
   ): RedeemedDeviceAuthorization;
   standing(authorization: DeviceAuthorization, now: Date): DeviceAuthorizationStanding;
   lapsedAt(authorization: DeviceAuthorization): Date;
+  isAddressable(authorization: DeviceAuthorization, now: Date): boolean;
 };
 ```
 
@@ -494,6 +495,7 @@ const DeviceAuthorization: {
 | `redeem` | 期限切れなら `BusinessRuleError`（`DeviceAuthorizationExpired`）。それ以外は `redeemed` にし、発行するトークンの ID を記録する。期限は `DeviceAuthorizationProcess.redeem` が先に確かめる |
 | `standing` | `pending` と `approved` は、期限切れなら `expired`。それ以外は `status` を返す |
 | `lapsedAt` | [common.md](common.md) の「期限つきの一度きりの値」の既定の値を返す |
+| `isAddressable` | 承認の値または受け取りの値で引いた操作の対象にできる依頼なら真。`OneTimeValueRetention.isForgotten(DeviceAuthorization.lapsedAt(authorization), now)` が偽の依頼。状態によらない |
 
 不変条件。
 
@@ -717,7 +719,7 @@ const TokenValue: {
 - `create` は、初期構成で宣言した値を検査する。種類の接頭辞で始まり、接頭辞の後が英数字・`-`・`_` の 32 文字以上でなければ `InvalidTokenValue`
 - 値から求めた発行元のワークスペースと、その区画のトークンから、確かめるトークンを決める規則は、「TokenAuthentication」の `identify` が定める
 - 照合値は、接頭辞を含む値の全体から `SecretTokenIssuer.digest` で求める。示されたトークンは、同じ計算の照合値で引く
-- サーバー用トークンの値は、発行の結果にだけ示す。初期構成で宣言したトークンの値は、宣言した人が保管し、CMS は示さない
+- サーバー用トークンの値は、発行の結果にだけ示す。初期構成で宣言したサーバー用トークンの値は、宣言した人が保管し、CMS は示さない。ブラウザ用トークンの値は、手動発行したものも初期構成で宣言したものも、`Token.browserValue` が返す
 
 ### OriginRestriction
 
@@ -814,7 +816,7 @@ const TokenListFilter: {
 | 条件 | 満たすトークン |
 | --- | --- |
 | `origins` | 発行の経路（`origin`）が、いずれかに一致する。メンバーの利用の解除の確認（Workspace）が、`relatedMember` と組にして使う |
-| `relatedMember` | `Token.relatedMemberId(token)` が一致する。メンバーの利用の解除の確認（Workspace）が、そのメンバーが発行したトークンを読むのに使う |
+| `relatedMember` | `Token.relatedMemberId(token)` が一致する。メンバーの利用の解除の確認（Workspace）が、そのメンバーが発行したトークンと、そのメンバーに紐付くトークンを読むのに使う |
 | `expiringSoon` | `TokenReviewPolicy.isExpiringSoon(token, now)` が真 |
 | `longUnused` | `TokenReviewPolicy.isLongUnused(token, context.lastUsedAt, now)` が真 |
 | `relatedMemberRemoved` | `TokenReviewPolicy.isRelatedMemberRemoved(context.relatedMemberPresent)` が真 |
@@ -1067,6 +1069,38 @@ const TokenAuthorization: {
 
 依存するポート: 無し。
 
+### MemberTokenIssuance
+
+責務: メンバーに紐付くトークンを、いま発行できるかを判定する。プレビューの引き換え（`PreviewExchangeProcess`）とスクリプトの認証の受け取り（`DeviceAuthorizationProcess`）が使う。
+
+```ts
+type MemberTokenStanding =
+  | Readonly<{ workspaceAvailable: false }>
+  | Readonly<{ workspaceAvailable: true; member: MemberAccess }>;
+
+type MemberTokenRefusal =
+  | Readonly<{ reason: "insufficient_permissions"; refusals: readonly GrantRefusal[] }>
+  | Readonly<{ reason: "member_unavailable" }>;
+
+const MemberTokenIssuance: {
+  refusal(grants: readonly TokenGrant[], standing: MemberTokenStanding): MemberTokenRefusal | null;
+};
+```
+
+`refusal` は、上の行から順に当てはめ、最初に当たった行の結果を返す。
+
+| 順 | 条件 | 結果 |
+| --- | --- | --- |
+| 1 | `workspaceAvailable` が偽 | [index.md](index.md) の「利用できるワークスペース」の表の結果（`member_unavailable`） |
+| 2 | `member` が `granted` でない | `member_unavailable` |
+| 3 | `GrantPolicy.refusals(grants, MemberGrant.permissions(member.grant))` が空でない | `insufficient_permissions`。その結果を `refusals` に持つ |
+| 4 | 上のどれでもない | `null`（発行できる） |
+
+- `grants` は、発行するトークンの許可の組
+- `member` は、トークンが紐付くメンバーについての、Workspace の `MemberAuthorization.resolve` の結果
+
+依存するポート: 無し。
+
 ### PreviewExchangeProcess
 
 責務: 引き換えの値の引き換えの結果を決め、引き換えられる場合に、プレビューを開いたメンバーに紐付くトークンを作る。
@@ -1096,11 +1130,11 @@ const PreviewExchangeProcess: {
 };
 ```
 
-`redeem` の処理。どの場合もエラーにしない。
+`redeem` の処理。どの場合もエラーにしない。`issuance` は、`MemberTokenIssuance.refusal` に、プレビュー取得の許可だけの組（`["preview_read"]`）と `input` を渡した結果。プレビュー取得の許可は権限の領域が空なので（「TokenGrant」）、`issuance` は `null` か `member_unavailable` である。
 
-1. `workspaceAvailable` が偽なら、[index.md](index.md) の「利用できるワークスペース」の表の結果を返す
+1. `workspaceAvailable` が偽なら、`refusal` が `issuance` の `reason` の `refused` を返す
 2. `PreviewExchange.standing` が `expired` なら `refusal` が `expired`、`redeemed` なら `refusal` が `redeemed` の `refused` を返す
-3. `member` が `granted` でなければ、`refusal` が `member_unavailable` の `refused` を返す
+3. `issuance` が `null` でなければ、`refusal` が `issuance` の `reason` の `refused` を返す
 4. `Token.issueForMember` を `origin: "preview"`、`exchange.member` で呼ぶ
 5. `PreviewExchange.redeem` を、手順 4 のトークンの ID で呼び、`outcome` が `redeemable` の結果で両方を返す
 
@@ -1119,10 +1153,6 @@ const PreviewExchangeProcess: {
 責務: スクリプトの認証の受け取りの結果を決め、受け取れる場合に、承認したメンバーに紐付くトークンを作る。
 
 ```ts
-type DeviceMemberStanding =
-  | Readonly<{ workspaceAvailable: false }>
-  | Readonly<{ workspaceAvailable: true; member: MemberAccess }>;
-
 type DeviceRedeemResult =
   | Readonly<{ outcome: "expired" }>
   | Readonly<{ outcome: "refused"; refusal: DeviceRefusal }>
@@ -1152,12 +1182,12 @@ const DeviceAuthorizationProcess: {
     grants: ServerGrantSet,
     member: Exclude<MemberAccess, { status: "not_available" }>,
   ): DeviceApprovalEligibility;
-  refusal(grants: ServerGrantSet, standing: DeviceMemberStanding): DeviceRefusal | null;
+  refusal(grants: ServerGrantSet, standing: MemberTokenStanding): DeviceRefusal | null;
   redeem(
     input: {
       authorization: ApprovedDeviceAuthorization;
-      standing: DeviceMemberStanding;
-      token: { id: string; valueDigest: TokenValueDigest };
+      standing: MemberTokenStanding;
+      token: { valueDigest: TokenValueDigest };
     },
     now: Date,
   ): DeviceRedeemResult;
@@ -1179,14 +1209,7 @@ const DeviceAuthorizationProcess: {
 - `member` は、そのアカウントの、そのワークスペースでの、Workspace の `MemberAuthorization.resolve` の結果。`not_available` のワークスペースは、承認の画面に示さないので、`eligibility` に渡さない
 - 選べないワークスペースは、依頼を変えない。依頼は `pending` のまま残り、ほかのワークスペースを選べる
 
-`refusal` は、承認したメンバーが、依頼の許可のトークンを、いま受け取れるかを判定する。上の行から順に当てはめ、最初に当たった行の結果を返す。
-
-| 順 | 条件 | 結果 |
-| --- | --- | --- |
-| 1 | `workspaceAvailable` が偽 | [index.md](index.md) の「利用できるワークスペース」の表の結果 |
-| 2 | `member` が `granted` でない | `member_unavailable` |
-| 3 | `GrantPolicy.refusals(grants, MemberGrant.permissions(member.grant))` が空でない | `insufficient_permissions`。その結果を `refusals` に持つ |
-| 4 | 上のどれでもない | `null`（受け取れる） |
+`refusal` は、承認したメンバーが、依頼の許可のトークンを、いま受け取れるかを判定する。`MemberTokenIssuance.refusal(grants, standing)` の結果を返す。`null` は受け取れること。
 
 - `standing` の `member` は、`approval.member.memberId` のメンバーについての、`approval.workspaceId` のワークスペースでの、Workspace の `MemberAuthorization.resolve` の結果
 
@@ -1211,13 +1234,18 @@ const DeviceAuthorizationProcess: {
 - `refused` と `expired` は、依頼を変えない。次の受け取りも同じ判定を行う。`refused` の原因が解消した依頼は、期限内の次の受け取りで `redeemable` になる
 - `redeemable` は、依頼を `redeemed` にして、トークンを発行する結果
 
-依頼を `redeemed` にした後、トークンの発行を確定する前に、`refusal` で確かめ直す。確かめ直しが `null` でない、確定の時点でワークスペースが `active` でなかった（[index.md](index.md) の「競合の扱い」の、値の引き換えの `WORKSPACE_NOT_ACTIVE`）、または途中で止まった受け取りは、トークンを発行しない。その結果は、`redeemed` の依頼に `result` を適用した結果。
+依頼を `redeemed` にした後、トークンの発行を確定する前に、`refusal` で確かめ直す。次の受け取りは、トークンを発行しない。その結果は、`redeemed` の依頼に `result` を適用した結果。
+
+- 確かめ直しが `null` でない
+- 確定の時点でワークスペースが `active` でなかった（[index.md](index.md) の「競合の扱い」の、値の引き換えの `WORKSPACE_NOT_ACTIVE`）
+- 確定の時点で、依頼の `id` のトークンが既にあった（[common.md](common.md) の「TransactionalRepository」の、`insert` の `ALREADY_EXISTS`）。復旧の置き換えで `approved` の写しに戻った依頼の受け取りが当たる（[index.md](index.md) の「バックアップと復旧」）
+- 途中で止まった
 
 依存するポート: 無し。
 
 ### エラーコード
 
-Token が返すエラーの理由を、すべて列挙する。共通のコード（`PERMISSION_MISSING`、`ACTOR_NOT_ALLOWED`、`MFA_SETUP_REQUIRED`、`STALE_VERSION`、`ALREADY_EXISTS`、`SECRET_DIGEST_TAKEN`、`SCHEMA_CHANGED`、`WORKSPACE_NOT_ACTIVE`、`InvalidPagination`、`INVALID_QUERY`、`SECRET_UNAVAILABLE`）は [common.md](common.md) が定める。
+Token が返すエラーの理由を、すべて列挙する。共通のコード（`PERMISSION_MISSING`、`ACTOR_NOT_ALLOWED`、`MFA_SETUP_REQUIRED`、`STALE_VERSION`、`ALREADY_EXISTS`、`RESTORE_IN_PROGRESS`、`SECRET_DIGEST_TAKEN`、`SCHEMA_CHANGED`、`WORKSPACE_NOT_ACTIVE`、`InvalidPagination`、`INVALID_QUERY`、`SECRET_UNAVAILABLE`）は [common.md](common.md) が定める。
 
 ```ts
 type TokenErrorCode =

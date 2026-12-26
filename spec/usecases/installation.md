@@ -35,7 +35,7 @@
 - 一つの UnitOfWork の書き込みは、区画の回数（[../domains/common.md](../domains/common.md) の `UnitOfWorkCapacity`）に収める
 - UnitOfWork の外の読み取りは、`PartitionReader.installation()` と `PartitionReader.workspace(workspaceId)` のリポジトリで行う
 - 「名簿のワークスペースごとに読む」は、`WorkspaceDirectory.findPageByStatus` で、指定した状態の項目を最後のページまで読み、項目ごとに、その区画を `PartitionReader.workspace` で読むことを指す
-- `Installation` を保存する UnitOfWork は、中で `InstallationRepository.find` を呼び、そこで得た `expectedVersion` で `save` する。中で読んだ `Installation` が、その実行が前提にした `Installation` と違う場合は、[../domains/installation.md](../domains/installation.md) の「InstallationRepository」が定める
+- `Installation` を保存する UnitOfWork は、中で `InstallationRepository.find` を呼び、そこで得た `expectedVersion` で `save` する。中で読んだ `Installation` は、その実行が前提にした `Installation` とともに `Installation.confirmUnchanged` に渡し、返った値を振る舞いに渡す
 
 ### 手順を呼ぶ順と段の順
 
@@ -88,7 +88,7 @@
 - `DeclarationDigest.source`（各ドメインが「宣言の照合値から除く値」として公開するプロパティを除いた宣言を渡す）、`SecretTokenIssuer.digest`、`DeclarationDigest.create`
 - [../domains/index.md](../domains/index.md) の「手順を呼ぶ順」の順に、各ドメインの「初期構成の宣言」が公開する検証と生成の手順。宣言の位置（`path`）は、[../domains/installation.md](../domains/installation.md) の「初期構成の読み込み」の表から渡す。先のドメインの生成の結果は、後のドメインの生成へ渡す
 - `RecoveryJournal.clear`（初期化の前の設置に残った、完了した復旧の記録の消去）
-- `Installation.initialize`、`InstallationRepository.insert`、`InstallationRepository.find`、`Installation.completeInitialConfiguration`、`InstallationRepository.save`
+- `Installation.initialize`、`InstallationRepository.insert`、`InstallationRepository.find`、`Installation.confirmUnchanged`、`Installation.completeInitialConfiguration`、`InstallationRepository.save`
 - `Clock.now`、`IdGenerator.generate`
 - `AuditActor.from`、`AuditLogEntry.record`、`AuditLogRepository.appendMany`（ワークスペースごとの `bootstrap.loaded` と、そのワークスペースで宣言したトークンごとの `token.issued`）
 
@@ -154,9 +154,9 @@
 - `InstallationEnvironment.supportsUpdateFrom`（`installation.dataVersion` を渡す）
 - `InstallationEnvironment.readResource`（`ResourceKind` の三つ）
 - `UpdateReadiness.assess`
-- `InstallationRepository.find`、`Installation.beginUpdate`、`InstallationRepository.save`
+- `InstallationRepository.find`、`Installation.confirmUnchanged`、`Installation.beginUpdate`、`InstallationRepository.save`
 - `InstallationEnvironment.updateData`
-- `InstallationRepository.find`、`Installation.completeUpdate`、`InstallationRepository.save`
+- `InstallationRepository.find`、`Installation.confirmUnchanged`、`Installation.completeUpdate`、`InstallationRepository.save`
 - `Clock.now`
 
 ### トランザクション境界
@@ -551,12 +551,14 @@
 - 「利用終了の手順」（共通）の、開始と区画の消去。「ワークスペースの利用を終了する」と同じ手順を、同じ順で呼ぶ
 - Media の「利用終了の消去」が公開する、実体の消去（消去を始められるかどうかの確かめと、保管先の実体の消去）。確かめの条件と、条件に要る記録は、Media の「MediaClosure」が定める
 - Workspace の「利用終了の消去」が公開する、最後の段。ほかのドメインが、設置の区画の記録について公開する消去を含む
+- `RecoveryJournal.restoreCount`
 - `Clock.now`
 
 ### トランザクション境界
 
 - **UnitOfWork の要否**: 必要
 - [../domains/index.md](../domains/index.md) の「区画をまたぐ手順」の利用終了の完了の順に行う。段ごとの `WriteScope`、UnitOfWork の内か外か、書き込みの回数は、共通の「利用終了の手順」と、段を公開する節（Workspace と Media の「利用終了の消去」）が定める
+- 実行の始まりに `RecoveryJournal.restoreCount` を読み、この実行のすべての段の UnitOfWork の `WriteScope` に、その値を `restoreCount` として加える。UnitOfWork の外の段の前の読み直しは、[../domains/installation.md](../domains/installation.md) の「BackupStore」の「復旧の前から続く利用終了の完了」に従う
 
 ## 設置全体の終了前の確認を示す（`previewInstallationClosure`）
 

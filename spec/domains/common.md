@@ -35,11 +35,10 @@ type OperationId = Id<"Operation">;
 - 形式は `IdGenerator` が定める（UUID の文字列表現）。ドメインは形式を知らない。入力に受ける ID の扱いは「Clock と IdGenerator」が定める
 - 設置の区画の集約の ID は、設置の中で一意。ワークスペースの区画の集約の ID は、その区画の中で一意（区画は [index.md](index.md) の「区画」）。リポジトリの引数は「TransactionalRepository」の「区画」が定める
 - `OperationId` は、公開内容を変える操作の一回を指す。集約を識別しない。規則は [index.md](index.md) の「公開内容の整合性と通し番号」が定める
-- 区画に一つの集約は、`Workspace` と、ワークスペースに一つの集約。ワークスペースに一つの集約は、`AccessPolicy`、`WorkspaceSchema`、`PublicationLedger`、`ContentRetentionPolicy`、`MailConnection`、`PreviewSettings`、`WebhookEndpoints` の七つを指す。区画が識別する。集約は ID のフィールドを持たず、リポジトリのメソッドは ID を引数に取らない。`Workspace` も、自分の `WorkspaceId` をフィールドに持たない。楽観ロックで保存するポートは「SingletonRepository」を継ぐ。`WebhookEndpointId` は、`WebhookEndpoints` の中の宛先を識別する。七つのうち、ワークスペースの作成が作るものは、各ドメインの「初期構成の宣言」が定める
+- 区画に一つの集約は、設置の区画の `Installation` と、ワークスペースの区画の `Workspace` と、ワークスペースに一つの集約。ワークスペースに一つの集約は、`AccessPolicy`、`WorkspaceSchema`、`PublicationLedger`、`ContentRetentionPolicy`、`MailConnection`、`PreviewSettings`、`WebhookEndpoints` の七つを指す。区画が識別する。集約は ID のフィールドを持たず、リポジトリのメソッドは ID を引数に取らない。`Workspace` も、自分の `WorkspaceId` をフィールドに持たない。楽観ロックで保存するポートは「SingletonRepository」を継ぐ。`WebhookEndpointId` は、`WebhookEndpoints` の中の宛先を識別する。七つのうち、ワークスペースの作成が作るものは、各ドメインの「初期構成の宣言」が定める
 - ワークスペースの区画の集約と記録は、`workspaceId` のフィールドを持たない。どのワークスペースのものかは、読み書きした区画が決める。ワークスペースの ID が要る場所（ユースケースの出力、区画の外のポートへ渡す値、設置の区画の記録）には、ユースケースが、区画を求めた `WorkspaceId` を渡す。設置の区画の集約と記録（名簿の項目、所属の索引の項目、宣言したトークンの索引の項目、スクリプトの認証の依頼の承認の対象）は、`workspaceId` を持つ
 - ほかの集約と一対一の集約は、相手の ID で識別する。`SubmissionNotification` は `SubmissionId`、`MediaDerivatives` と `MediaProfile` は `MediaId`
 - 区画の外の対象ごとに一つの集約と、キーで識別する集約は、その値で識別する。`JoiningGuard` は `AccountId`、`PendingFormSettings` はフォームのキー（`formKey`）
-- 設置に一つの `Installation` は ID を持たない
 
 ## Actor
 
@@ -268,7 +267,7 @@ interface TransactionalRepository<TEntity, TId> {
 - 読み取りだけのユースケースは UnitOfWork を開かない
 - `version` と ID を持つ集約のポートは、これを継いで、読み取りのクエリと書き込みを加える。呼び手が無いメソッドがある集約のポートは、そのメソッドを除いた形を継ぐ（一件ずつ削除する呼び手が無いポートは `Omit<TransactionalRepository<TEntity, TId>, "delete">`、一件ずつ作る呼び手が無いポートは `Omit<TransactionalRepository<TEntity, TId>, "insert">`）
 - 区画に一つの集約を楽観ロックで保存するポートは、「SingletonRepository」を継ぐ
-- どちらも継がないポート（追記だけの集約、`version` を持たない集約、集約に数えない記録、設置に一つの `Installation`）は、持つメソッドを自分のインターフェースにすべて宣言し、契約を自分のファイルで定める。すべてのリポジトリのメソッドに適用する下の規則は、継がないポートにも適用する
+- どちらも継がないポート（追記だけの集約、`version` を持たない集約、集約に数えない記録）は、持つメソッドを自分のインターフェースにすべて宣言し、契約を自分のファイルで定める。すべてのリポジトリのメソッドに適用する下の規則は、継がないポートにも適用する
 
 すべてのリポジトリのメソッドに、次の規則を適用する。各ポートは、これと違う場合だけ自分のファイルで定める。
 
@@ -296,7 +295,7 @@ const BoundedDeletion: { readonly maxLimit: 1000 };
 
 ## SingletonRepository
 
-区画に一つの集約を、楽観ロックで保存するポートの基底。`Workspace` と、ワークスペースに一つの集約のうち楽観ロックで保存するもののポートが継ぐ。
+区画に一つの集約を、楽観ロックで保存するポートの基底。`Installation` と `Workspace` と、ワークスペースに一つの集約のうち楽観ロックで保存するもののポートが継ぐ。
 
 ```ts
 interface SingletonRepository<TEntity> {
@@ -318,8 +317,15 @@ interface SingletonRepository<TEntity> {
 
 ```ts
 type WriteScope =
-  | { readonly kind: "installation" }
-  | { readonly kind: "workspace"; readonly workspaceId: WorkspaceId; readonly condition: WorkspaceCondition };
+  | { readonly kind: "installation"; readonly restoreCount?: RestoreCount }
+  | {
+      readonly kind: "workspace";
+      readonly workspaceId: WorkspaceId;
+      readonly condition: WorkspaceCondition;
+      readonly restoreCount?: RestoreCount;
+    };
+
+type RestoreCount = number;
 
 type WorkspaceCondition =
   | { readonly kind: "none" }
@@ -328,8 +334,9 @@ type WorkspaceCondition =
   | { readonly kind: "schemaVersion"; readonly schemaVersion: number };
 ```
 
-- `installation` は、設置の区画を書く。条件を持たない
+- `installation` は、設置の区画を書く。区画の条件を持たない
 - `workspace` は、`workspaceId` のワークスペースの区画を書く。`condition` は、確定の時点で、その区画の `Workspace` と `WorkspaceSchema` が満たすべき条件
+- `restoreCount` は、置き換えの回の条件。`RestoreCount` は、完了した復旧の置き換えの回数で、[installation.md](installation.md) の `RecoveryJournal.restoreCount` が返す。渡した UnitOfWork は、確定の時点の置き換えの回が `restoreCount` と同じ場合にだけ確定する。違えば、どの書き込みもイベントも確定せず、`run` は `ConflictError`（理由 `RESTORE_IN_PROGRESS`）を投げる。区画の条件も満たさない場合と、書き込みが `ConflictError` を投げた場合も、理由は `RESTORE_IN_PROGRESS`。渡さない UnitOfWork は、置き換えの回を見ない。渡す手順は、[installation.md](installation.md) の「BackupStore」の「復旧の前から続く利用終了の完了」が定める
 
 | `condition` | 確定の時点で確かめること | 満たさない場合 |
 | --- | --- | --- |
@@ -600,7 +607,7 @@ interface QuarantinedEventQuery {
 
 - 既定の `lapsedAt` は `expiresAt` で、使用済み・取り消し済みになった時刻を使わない。既定と違う値を返す集約は、自分のファイルで値を定める
 - `before` は、呼び出し側のユースケースが `OneTimeValueRetention.cutoff(now)` で求めて渡す。ポートは、保持期間を足し引きしない。求め方と呼び方は、下の「掃除」が定める
-- 保持期間: 使えない集約は、`lapsedAt` の `OneTimeValueRetention.ms` 後まで、示された値に、期限切れ・使用済み・取り消し済みの理由を返す。保持期間を過ぎた集約（`OneTimeValueRetention.isForgotten(lapsedAt, now)` が真）は、掃除が削除したかどうかによらず、該当する集約が無い値と同じに扱う。値を受けて集約を引くユースケースは、引いた集約をこの述語に通し、真なら、集約が無い場合の結果を返す。結果は、掃除の起動の時期に依らない。この規則は、この節だけが定める
+- 保持期間: 使えない集約は、`lapsedAt` の `OneTimeValueRetention.ms` 後まで、示された値に、期限切れ・使用済み・取り消し済みの理由を返す。保持期間を過ぎた集約（`OneTimeValueRetention.isForgotten(lapsedAt, now)` が真）は、掃除が削除したかどうかによらず、該当する集約が無い値と同じに扱う。値で引いた集約が保持期間を過ぎたかどうかは、その集約のドメインの振る舞いが、この述語で判定する（[token.md](token.md) の「Token」の `isAddressable` と同じ形）。値を受けて集約を引くユースケースは、述語を直接呼ばず、その振る舞いが保持期間を過ぎたと判定した集約に、集約が無い場合の結果を返す。結果は、掃除の起動の時期に依らない。この規則は、この節だけが定める
 - 保存するのは照合値だけ。値そのものを保存する集約は、`SecretCipher` で保護した形で保存し、その集約のファイルが理由を定める
 - 保持期間は固定の値。定数 `OneTimeValueRetention` が持つ。ほかの文書は、この名前で参照する
 
@@ -693,9 +700,9 @@ interface UsageLimiter {
 - 一意性・整合性: 利用の数はポートが保つ。並行した `record` は、どれも失わずに数える。呼び出し側は事前の確認を必要としない
 - 並行性: 楽観ロックを使わない。`check` と `record` の組は原子的でない。並行した要求は、`check` が `available` を返した後に、上限を超えて記録され得る。超えた分も同じ期間に数える
 - 可視性: `record` の完了後の `check` は、その記録を反映する。UnitOfWork との関係は「UnitOfWorkProvider」に従う
-- 記録は期間の終わりまで保てば足りる。終わった期間の記録は数えないので、アダプターが捨てる。捨てる時期は、アダプターが決める。記録は、バックアップと復旧の対象の外にある
+- 記録は期間の終わりまで保てば足りる。終わった期間の記録は数えないので、アダプターが捨てる。捨てる時期は、アダプターが決める
 - エラーケース: 範囲を外れた `UsageLimit` と空のキーは `SystemError`（理由 `INVALID_QUERY`）。保存先の失敗は `SystemError`
-- 記録を保つ期間と、バックアップの対象にしないことは、アダプターごとの検証の対象で、ポート適合テストの対象にしない
+- 記録を保つ期間は、アダプターごとの検証の対象で、ポート適合テストの対象にしない
 
 ## SystemMailer
 
@@ -818,7 +825,7 @@ type NotFoundTarget =
   | "model" | "form" | "field" | "schema_apply_job"
   | "content" | "revision" | "media"
   | "form_settings" | "mail_connection" | "submission" | "recipient"
-  | "webhook_endpoint" | "change_notification"
+  | "webhook_endpoint"
   | "audit_log_entry" | "backup";
 ```
 
@@ -830,7 +837,7 @@ type NotFoundTarget =
 | `ForbiddenError` | `OWNER_ONLY` | 所有者だけが行える操作 |
 | `ForbiddenError` | `ACTOR_NOT_ALLOWED` | ユースケースが受け付けない種類の実行者 |
 | `ConflictError` | `STALE_VERSION` | 対象の集約が、読んだ後に変わった、または存在しない |
-| `ConflictError` | `ALREADY_EXISTS` | 同じ区画に、同じ ID の集約が既にある |
+| `ConflictError` | `ALREADY_EXISTS` | 同じ区画に、同じ ID の集約、または区画に一つの集約（`SingletonRepository.insert`）が既にある |
 | `ConflictError` | `SCHEMA_CHANGED` | 確定の時点で、スキーマの版が読んだ版と違う。条件が `stableSchema` の UnitOfWork では、適用中の場合も含む |
 | `ConflictError` | `SECRET_DIGEST_TAKEN` | 同じ照合値の、同じ種類の一度きりの値が既にある |
 | `ValidationError` | `InvalidEmailAddress` | メールアドレスの形に合わない |
@@ -838,7 +845,7 @@ type NotFoundTarget =
 | `ValidationError` | `InvalidTargetCount` | 一度の操作で扱う対象が 0 件、または上限を超える |
 | `ValidationError` | `InvalidId` | 呼び出し側が指定する ID が、`IdGenerator` の形式に合わない。利用者が要求に書いた既存の対象の ID が、空の文字列 |
 | `ConflictError` | `WORKSPACE_NOT_ACTIVE` | 確定の時点で、区画の `Workspace` が `active` でない、または存在しない。ユースケースが返す結果は [index.md](index.md) の「競合の扱い」 |
-| `ConflictError` | `RESTORE_IN_PROGRESS` | 復旧の置き換えと重なった呼び出しと UnitOfWork の拒否。当たる呼び出しと UnitOfWork は [installation.md](installation.md) の「取得・置き換え・更新の排他」が定める |
+| `ConflictError` | `RESTORE_IN_PROGRESS` | 復旧の置き換えと重なった呼び出しと UnitOfWork、置き換えの回の条件（「WriteScope」の `restoreCount`）を満たさない UnitOfWork の拒否。当たる呼び出しと UnitOfWork は [installation.md](installation.md) の「取得・置き換え・更新の排他」と、この文書の「WriteScope」が定める |
 | `ForbiddenError` | `MFA_SETUP_REQUIRED` | 多要素認証を必須にしたワークスペースで、多要素認証を設定していない |
 | `UnavailableError` | `SCHEMA_APPLYING` | スキーマの反映の適用中 |
 | `UnavailableError` | `INSTALLATION_NOT_OPERATING` | 設置が利用者の要求（`request`）を受け付けない。[installation.md](installation.md) の `InstallationState.blockingIssues` が問題を返すか、`InstallationState.admit` が受け付けない |

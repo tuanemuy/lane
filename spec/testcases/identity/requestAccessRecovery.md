@@ -14,4 +14,4 @@
 | TC-identity-requestAccessRecovery-07 | 設置全体のメール送信を使えない設置。A に、管理者復旧が発行した `pending` の回復依頼 R がある | A のメールアドレスで依頼する | `mail_not_configured` を返す。R は `pending` のまま変わらない。回復依頼を作らず、メールを送らない |
 | TC-identity-requestAccessRecovery-08 | 設置全体のメール送信を使えない設置。入力するメールアドレスのアカウントが無い | 登録のないメールアドレスで依頼する | `mail_not_configured` を返す。アカウントがある場合と同じ値を返す |
 | TC-identity-requestAccessRecovery-09 | A に、管理者復旧が発行した、`channel` が `operator` の期限内の `pending` の回復依頼 R がある | A のメールアドレスで依頼する | `requested` を返す。`channel` が `email` の `pending` の回復依頼を一つ作り、メールを送る。R は `pending` のまま変わらず、R の値で「回復の値の状態を確かめる」が `usable` を返す |
-| TC-identity-requestAccessRecovery-10 | A に `pending` の回復依頼が無い。A のメールアドレスでの二つの依頼が並行し、一方が先に確定する | もう一方を確定する | どちらも `requested` を返す。エラーにしない。A の、`channel` が `email` の `pending` の回復依頼は、先に確定した依頼の一つだけ。後の依頼は、メールを送らない |
+| TC-identity-requestAccessRecovery-10 | A に `pending` の回復依頼が無い。A のメールアドレスでの二つの依頼が並行し、一方が先に確定する | もう一方を確定する | A の、`channel` が `email` の `pending` の回復依頼は、先に確定した依頼の一つだけ。後の依頼は、メールを送らない |

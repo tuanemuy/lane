@@ -16,6 +16,7 @@
 | Template reference | 参照 | 通知定義が、フォームの項目をキーで指すこと |
 | Broken reference | 参照の不整合 | 参照するキーの項目がフォームに無い、または項目の値の種類が参照の用途に合わないこと |
 | Mail connection | 送信接続設定 | ワークスペースに一つの、メール送信基盤への接続先・認証情報・接続条件。接続条件は、送信のアダプターが解釈する名前と値の組で、送信者のアドレスを含む |
+| Unusable mail connection | 使えない接続設定 | 保存済みの送信接続設定のうち、現在の `MailSender` のアダプターの規則（`MailSettingRule`）が問題を返すもの。設定を入力し直して保存する（再登録する）まで使えない。扱いは、MailConnection の「使えない接続設定」が定める |
 | Mail credentials | 認証情報 | 送信接続設定の、利用者を識別する値と秘密の組。登録の後は、登録済みかどうかだけを示す |
 | Submission | 回答 | 受け付けた送信一件の記録。受付時のフォーム、入力内容、問い合わせ対象の送信時の情報、通知定義、通知対象、保持方針を持つ |
 | Received form | 受付時のフォーム | 回答が持つ、受付時のフォームの定義の写し。キー、表示名称、項目ごとのキー・表示名称・値の種類・選択肢、メールアドレスの書式を求める項目かどうか |
@@ -28,6 +29,7 @@
 | Recipient status | 宛先ごとの送信の状態 | 一つの宛先への送信の状態。送信中、受理を確認済み、失敗のいずれか。通知の状態と、宛先ごとの送信の結果から求める |
 | Notification result | 通知の送信結果 | 未送信、送信成功、送信失敗のいずれか。通知の状態から求める。送信を終えていない通知（送信待ちと送信中）は未送信 |
 | Retention policy | 回答の保持方針 | 回答を受付日時から保持する日数 |
+| Expired submission | 保持期間を過ぎた回答 | 受付日時から、回答の保持方針の日数が過ぎた回答（`RetentionPolicy.isExpired` が真）。自動整理と、利用再開前の処理が削除する |
 | Confidential | 秘匿値 | ログ・操作履歴・エラー情報・ドメインイベントへ出さない値を包む値。回答の入力内容、問い合わせ対象の送信時の情報、描画した通知メール、回答の検索の文字列、保護する前の認証情報を包む |
 
 ## 秘匿値
@@ -86,9 +88,10 @@ type Reception = "open" | "closed";
 
 | フィールド | 制約 |
 | --- | --- |
-| `state` | `active` は有効、`removed` は削除済み |
-| `recipients` | 通知先。規則は「RecipientList」 |
+| `state` | `active` は有効、`removed` は削除済み。新規フォームは `active` |
+| `recipients` | 通知先。規則は「RecipientList」。新規フォームは `RecipientList.empty()` |
 | `reception` | 新規フォームは `closed` |
+| `notification` | 新規フォームは `NotificationTemplate.initial(form)`。`form` は、作成の対象のフォームの定義 |
 | `retention` | 新規フォームは `RetentionPolicy.initial()` |
 | `formKey` / `formLabel`（`removed`） | 削除の時点のフォームのキーと表示名称。削除済みフォームの表示は、「削除済みフォームの表示」が定める |
 | `version` | 楽観ロックの番号。作成時は 0。保存する変更ごとに 1 進む |
@@ -124,10 +127,10 @@ const FormSettings: {
   bind(pending: PendingFormSettings, formId: FormId, form: FormDefinition, now: Date): ActiveFormSettings;
   remove(settings: ActiveFormSettings, form: FormDefinition, now: Date): RemovedFormSettings;
 
-  open(settings: ActiveFormSettings, facts: Readonly<{ mailConnectionRegistered: boolean }>, now: Date): ReceptionOpening;
+  open(settings: ActiveFormSettings, facts: Readonly<{ mailConnectionUsable: boolean }>, now: Date): ReceptionOpening;
   missingForReception(
     recipients: RecipientList,
-    facts: Readonly<{ mailConnectionRegistered: boolean }>,
+    facts: Readonly<{ mailConnectionUsable: boolean }>,
   ): readonly ReceptionRequirement[];
   close(settings: ActiveFormSettings, now: Date): Change<ActiveFormSettings>;
 
@@ -197,11 +200,11 @@ type NotificationChange = Change<ActiveFormSettings> | Readonly<{ kind: "broken"
 
 | 振る舞い | 処理 |
 | --- | --- |
-| `createForNewForm` | `active`、`closed`、通知先なし、`NotificationTemplate.initial(form)`、`RetentionPolicy.initial()` で作る |
-| `bind` | 紐付け待ちの設定の通知先、受付状態、保持方針を引き継いだ `active` を、`version` 0 で作る。その `notification` が `null` なら `NotificationTemplate.initial(form)` にする。通知定義の参照の不整合は紐付けを妨げない。`form.key` が紐付け待ちの設定の `formKey` と異なれば `FormKeyMismatch` |
+| `createForNewForm` | `formId` の設定を、フィールドの表の新規フォームの値で作る |
+| `bind` | 紐付け待ちの設定の通知先、受付状態、保持方針を引き継いだ `active` を作る。その `notification` が `null` なら `NotificationTemplate.initial(form)` にする。通知定義の参照の不整合は紐付けを妨げない。`form.key` が紐付け待ちの設定の `formKey` と異なれば `FormKeyMismatch` |
 | `remove` | `removed` にする。通知先を引き継ぎ、`formKey` と `formLabel` に `form` のキーと表示名称を入れる。受付状態、通知定義、保持方針を持たなくなる。受付状態によらず行える |
 | `open` | 受付中なら `unchanged`。`missingForReception` が空なら `open` にする。空でなければ変更せず、`notReady` と足りないものの一覧を返す。ユースケースは、`notReady` を一つの `BusinessRuleError`（`ReceptionNotReady`）にし、一覧を添える。通知定義の参照の不整合は妨げない |
-| `missingForReception` | 受付を有効にする条件のうち、足りないものを返す。有効な通知先が一件も無ければ `enabledRecipient`、`mailConnectionRegistered` が偽なら `mailConnection`。この順に並べる |
+| `missingForReception` | 受付を有効にする条件のうち、足りないものを返す。有効な通知先が一件も無ければ `enabledRecipient`、`mailConnectionUsable` が偽なら `mailConnection`。この順に並べる |
 | `close` | 受付停止なら `unchanged`。ほかは `closed` にする |
 | `addRecipient` | `RecipientList.add` で、有効な通知先を加える |
 | `changeRecipientAddress` | `RecipientList.changeAddress` で、通知先のメールアドレスを置き換える |
@@ -218,9 +221,11 @@ type NotificationChange = Change<ActiveFormSettings> | Readonly<{ kind: "broken"
 
 受付中の設定が通知先について満たす条件は、`missingForReception` の `enabledRecipient` だけが定める。`enabledRecipient` を返すかどうかは `recipients` だけで決まる。`setRecipientEnabled` と `removeRecipient` は、`active` で `open` の設定について、変更後の `recipients` に `missingForReception` が `enabledRecipient` を返す変更を、`LastEnabledRecipient` で拒否する。`removed` と `closed` の設定には、この制限が無い。
 
+`facts.mailConnectionUsable` は、ワークスペースの送信接続設定が登録済みで、使えない接続設定（MailConnection の「使えない接続設定」）でない（`MailConnection.isUsable` が真）ときに真。未登録の送信接続設定と使えない接続設定は、どちらも `mailConnection` が足りないことになる。初期構成の宣言の検証が渡す値は、「初期構成の宣言」が定める。
+
 #### 変更の結果
 
-`Change` は、[index.md](index.md) の「変更の無い変更」に当たるかどうかを、振る舞いの結果で表す。`unchanged` は、現在と同じ値への変更で、`current` は渡された集約。`changed` の `value` は、変更を反映して `version` を 1 進めた集約で、`updatedAt` を持つ集約では `updatedAt` を `now` にする。どの変更が `unchanged` に当たるかは、各振る舞いの処理が定める。`MailConnection.update` と `SubmissionNotification.markHandled` も、この型を使う。
+`Change` は、[index.md](index.md) の「変更の無い変更」に当たるかどうかを、振る舞いの結果で表す。`unchanged` は、現在と同じ値への変更で、`current` は渡された値。`changed` の `value` は、集約では、変更を反映して `version` を 1 進めた集約で、`updatedAt` を持つ集約では `updatedAt` を `now` にする。値オブジェクト（`RecipientList`）では、変更後の値。どの変更が `unchanged` に当たるかは、各振る舞いの処理が定める。`MailConnection.update` と `SubmissionNotification.markHandled` も、この型を使う。
 
 #### スキーマの反映に伴う変更
 
@@ -289,10 +294,10 @@ const PendingFormSettings: {
 | --- | --- |
 | `reception` | 初期構成の宣言の値 |
 | `notification` | `null` は、通知定義を宣言していないことを表す |
-| `retention` | 宣言の無い場合は `RetentionPolicy.initial()` |
+| `retention` | 初期構成の宣言の値。宣言の無い場合（`ValidFormSettings` の `retention` が `null`）は `RetentionPolicy.initial()` |
 | `version` | 作成時は 0。作成の後に変わらない |
 
-- `declare` は、初期構成の宣言から紐付け待ちの設定を作る。`settings` は、`FormSettingsInput.validate` が返した値（`ValidFormSettings`）。通知先、受付状態、通知定義をそのまま持ち、`retention` の `null` は `RetentionPolicy.initial()` にする。宣言の規則（通知先の列、受付を有効にする条件）は `FormSettingsInput.validate` だけが確かめる
+- `declare` は、初期構成の宣言から紐付け待ちの設定を作る。`settings` は、`FormSettingsInput.validate` が返した値（`ValidFormSettings`）。通知先、受付状態、通知定義をそのまま持ち、`retention` はフィールドの表の値にする。宣言の規則（通知先の列、受付を有効にする条件）は `FormSettingsInput.validate` だけが確かめる
 - 変更の振る舞いを持たない。管理画面は、その内容を示すだけ
 - 一つのワークスペースの区画で、同じ `formKey` の紐付け待ちの設定は高々一つ
 
@@ -344,6 +349,7 @@ const MailConnection: {
   ): Change<MailConnection>;
   testMail(connection: MailConnection, text: Readonly<{ subject: string; body: string }>): Confidential<OutgoingMail>;
   view(connection: MailConnection): MailConnectionView;
+  isUsable(connection: MailConnection, rule: MailSettingRule): boolean;
 };
 
 type MailConnectionView = Readonly<{
@@ -358,15 +364,29 @@ type MailConnectionView = Readonly<{
 | `update` | 接続先と接続条件を `setting` の値に置き換える。`credentials` が `null` なら登録済みの認証情報を保ち、`null` でなければ置き換える。`credentials` が `null` で、接続先と接続条件が現在と等しければ `unchanged`。`credentials` が `null` でない更新は `changed` |
 | `testMail` | 動作確認の試験メールを作る。送信者の表示名と返信先は `null`。件名と本文は `text` の文面で、回答の入力内容を含まない |
 | `view` | 認証情報を含まない表示用の値を返す。認証情報は、登録済みであることだけを示す |
+| `isUsable` | `connection` の接続先、接続条件、認証情報の `identity` の有無を `MailSettingCandidate` にして `rule.check` に渡し、問題が無ければ真を返す。偽は使えない接続設定。`rule` は `MailSender.settingRule()` の結果 |
 
 - `setting` は、`MailConnectionInput.validate` が作る `MailSetting`。送信の方式で使えることを確かめた値で、利用者の入力の違反は `validate` が返す
 - `register` が返す値と、`update` が返した `Change` の値（`value` または `current`）は、保存する前に `MailSender.send` へ渡せる。動作確認は、入力中の設定から作ったこの値と `testMail` で行う。動作確認の結果は、保存の条件にしない
 
 #### 不変条件
 
-- 接続先、接続条件（送信者のアドレスを含む）、認証情報は、常にすべてそろう。接続先と接続条件は、認証情報の `identity` の有無とともに、送信の方式で使えることを確かめた `MailSetting` の値
+- 接続先、接続条件（送信者のアドレスを含む）、認証情報は、常にすべてそろう。接続先と接続条件は、認証情報の `identity` の有無とともに、登録・更新の時点の `MailSender` の規則で、送信の方式で使えることを確かめた `MailSetting` の値。読む時点の規則に合うかは、「使えない接続設定」が定める
 - 認証情報は、保護した形（`ProtectedMailSecret`）だけを持つ。振る舞いが返す値は、認証情報の値を含まない
 - 更新は、保存済みの回答、受付時の通知定義、保持方針を変えない
+
+#### 使えない接続設定
+
+保存済みの送信接続設定を使う側は、読むたびに、その時点の `MailSender.settingRule()` を渡して `isUsable` で確かめる。リポジトリのデコードは規則を確かめ直さない（「値オブジェクト」）ので、`MailSender` のアダプターが替わった設置では、保存済みの設定がその規則に合わないことがある。`isUsable` が偽の設定（使えない接続設定）の扱いは、使う場面ごとに次が定める。
+
+| 使う場面 | 扱いを定めるもの |
+| --- | --- |
+| 受付を有効にする条件 | `FormSettings` の `facts.mailConnectionUsable` |
+| 通知の送信 | `SubmissionNotification` の「通知の送信」 |
+| 送信接続設定の表示 | この節。使えない接続設定であることと、再登録が要ることを示す |
+
+- 再登録は、接続先、接続条件、認証情報を入力し直す更新（`update`）。更新の入力は、`MailConnectionInput.validate` が、その時点の規則で確かめる
+- 登録と更新の結果は、同じ規則で確かめた値なので、保存の前の動作確認（`testMail` と `MailSender.send`）には使えない接続設定が渡らない
 
 #### ライフサイクル
 
@@ -396,13 +416,13 @@ type Submission = Readonly<{
 | フィールド | 制約 |
 | --- | --- |
 | `id` | 必須。受付のユースケースが `IdGenerator` で作る |
-| `formId` | 受付時のフォーム。削除済みフォームの回答も同じ値を保つ |
-| `receivedAt` | 受付日時 |
-| `form` | 受付時のフォーム（「ReceivedForm」）。受付時のフォームの定義から写した、項目、選択肢、表示名称、順序を含む |
-| `content` | 入力内容と、問い合わせ対象の送信時の情報 |
-| `template` | 受付時の通知定義 |
-| `notifiedTo` | 受付時の通知対象。受付時に有効だったすべての通知先。一件以上 |
-| `retention` | 回答に適用する保持方針。受付時は、受付時のフォームの保持方針 |
+| `formId` | 受付時のフォーム（`receive` の `target.formId`）。削除済みフォームの回答も同じ値を保つ |
+| `receivedAt` | 受付日時。`receive` の `now` |
+| `form` | 受付時のフォーム（「ReceivedForm」）。`ReceivedForm.of(target.form)` で、受付時のフォームの定義から写した、項目、選択肢、表示名称、順序を含む |
+| `content` | 入力内容と、問い合わせ対象の送信時の情報。受付の検証が返した `SubmissionContent` を包んだ値 |
+| `template` | 受付時の通知定義（`target.settings.notification`） |
+| `notifiedTo` | 受付時の通知対象。受付時に有効だったすべての通知先（`FormSettings.enabledRecipients(target.settings)`）。一件以上 |
+| `retention` | 回答に適用する保持方針。受付時は、受付時のフォームの保持方針（`target.settings.retention`） |
 
 回答は楽観ロックの番号（`version`）を持たない。作成の後に行う書き込みは、保持方針の一括の置き換えと削除だけで、どちらも `version` を確かめない（`SubmissionRepository`）。
 
@@ -469,12 +489,7 @@ type ReceptionDecision =
 | 2 | `FormSettings.isAccepting(target.settings)` が偽 | `closed` |
 | 3 | `SubmissionValidation.validate(target.form, input, inquiryFacts)` が入力不備を返す、または `conditionKeys` が空でない | `invalid`。`problems` は、検証が返した問題に、`conditionKeys` のキーごとの `conditionKey` の問題を、渡された順に続けた列 |
 
-受け付けた回答は次の値を持つ。
-
-- `form` は `ReceivedForm.of(target.form)`、`template` は `target.settings.notification`、`retention` は `target.settings.retention`
-- `notifiedTo` は `FormSettings.enabledRecipients(target.settings)`。受付中の設定の不変条件から、空にならない。回答の内容や問い合わせ対象に応じた振り分けを行わない
-- `content` は、検証が返した `SubmissionContent` を包んだ値
-- `receivedAt` は `now`
+受け付けた回答の値は、フィールドの表が定める。`notifiedTo` は、受付中の設定の不変条件から、空にならない。回答の内容や問い合わせ対象に応じた振り分けを行わない。
 
 一件の送信は、一組のフォームの定義と通知定義で受け付ける。フォームの受付は、スキーマの反映の適用中も、現行の定義で続ける。
 
@@ -493,7 +508,7 @@ type ReceptionDecision =
 receive → 保存済み ─ applyRetention → 保存済み
 ```
 
-回答は、回答の削除権限を持つメンバーの削除、保持期限を過ぎた後の自動整理、ワークスペースの利用終了で削除する。回答とともに消えるものは、`SubmissionRepository` の「回答と通知の対応」が定める。
+回答は、回答の削除権限を持つメンバーの削除、保持期間を過ぎた後の自動整理、ワークスペースの利用終了で削除する。回答とともに消えるものは、`SubmissionRepository` の「回答と通知の対応」が定める。
 
 #### ドメインイベント
 
@@ -560,8 +575,8 @@ type NotificationResult = "unsent" | "succeeded" | "failed";
 | `submissionId` | 必須。集約の ID。回答の ID と同じ |
 | `formId` / `receivedAt` / `notifiedTo` | 回答の、受付時のフォーム、受付日時、通知対象の写し。作成の後に変わらない。受付時のフォームのキーと表示名称は、回答（`Submission.form`）が持つ |
 | `attempt` | 通知の回。`initial` は最初の通知。`retry` は手動再試行で、`round` は何回目の再試行かを表す 1 以上の整数。作成時は `initial` |
-| `state` | その回の状態。下の表 |
-| `deliveries` | 宛先ごとの、最新の送信の結果（受理を確認済み、または失敗）。一つのメールアドレスにつき一件。一度も結果を記録していない宛先は持たない。送信中の宛先は、`Sending` の `recipients` が持つ。送信中を含む宛先ごとの送信の状態は、`recipientStatuses` が求める |
+| `state` | その回の状態。下の表。作成時は `waiting`（`queuedAt` は作成の時刻） |
+| `deliveries` | 宛先ごとの、最新の送信の結果（受理を確認済み、または失敗）。一つのメールアドレスにつき一件。一度も結果を記録していない宛先は持たない。送信中の宛先は、`Sending` の `recipients` が持つ。送信中を含む宛先ごとの送信の状態は、`recipientStatuses` が求める。作成時は空 |
 | `version` | 楽観ロックの番号。作成時は 0。保存する変更ごとに 1 進む |
 
 | `state.kind` | 状態 | 意味 |
@@ -678,7 +693,7 @@ type BulkHandlingDecision =
 
 | 振る舞い | 処理 |
 | --- | --- |
-| `begin` | 回答から、`attempt` が `initial`、`state` が `waiting`（`queuedAt` は `now`）、`deliveries` が空の通知を作る。`formId`、`receivedAt`、`notifiedTo` は回答の値 |
+| `begin` | 回答の通知を、フィールドの表の作成時の値で作る。作成の時刻は `now`。`formId`、`receivedAt`、`notifiedTo` は回答の値 |
 | `start` | その回の送信を始める。送る・送信失敗を記録する・何もしない、のどれかを決める。「通知の送信」が定める |
 | `complete` | 始めた回の `MailSender` の結果を宛先ごとの結果（`deliveries`）に記録し、`succeeded` または `failed` にする。その回の `sending` でない通知には、結果を記録しない。「通知の送信」が定める |
 | `abandon` | 成功を確認できない回を、`failed` にする |
@@ -727,6 +742,8 @@ UnitOfWork の分け方とメールの送信は、[../usecases/form.md](../useca
 | 引数の `attempt` が `notification.attempt` と等しく、`state` が `sending` | `recorded` が真。下のとおり結果を記録した通知を返す |
 
 結果の記録は、`state.recipients` の宛先ごとに、`results` の結果を `deliveries` に入れる。受理は `accepted`、失敗は `failed` と理由にする。`results` に無い宛先は `failed`（`unconfirmed`）にする。`recipients` に無い宛先の結果は使わない。その宛先の前の回の結果は、置き換える。`recipients` の宛先がすべて `accepted` なら `state` を `succeeded` に、一つでも `failed` なら `failed`（`delivery`、`FailureHandling.unhandled()`）にする。
+
+`send` の結果の回を送る時点の送信接続設定が使えない接続設定（`MailConnection.isUsable` が偽。「使えない接続設定」）なら、`MailSender.send` を呼ばず、`state.recipients` の宛先ごとの `failed`（`connectionUnusable`）を `results` として `complete` に渡す。
 
 判定から、次が成り立つ。
 
@@ -848,7 +865,7 @@ type NotificationRetryRequestedEvent = DomainEventBase<
 
 ## 値オブジェクト
 
-制約を持つ値オブジェクト（`RetentionPolicy`、`NotificationTemplate`、`MailEndpoint`、`MailSetting`、`RecipientList`）は、ブランド型で表す。値を作る経路は、ドメインの関数（「MailConnectionInput と FormSettingsInput」の `validate`、各値オブジェクトの `initial` と `empty`、`RecipientList` の `check` と変更の関数）と、リポジトリのアダプターが保存値を戻すデコードの二つで、ほかの経路の値を型が受け付けない。保存する値は、どれもドメインの関数が作った値なので、デコードは保存値をそのまま戻し、制約と `MailSettingRule` を確かめ直さない。利用者の入力の制約は `validate` が確かめ、違反を項目ごとの理由で返す。理由のコードは「エラーコード」が定める。等価性は、断りが無い限り、すべてのフィールドの値の一致で決める。
+制約を持つ値オブジェクト（`RetentionPolicy`、`NotificationTemplate`、`MailEndpoint`、`MailSetting`、`RecipientList`）は、ブランド型で表す。値を作る経路は、ドメインの関数（「MailConnectionInput と FormSettingsInput」の `validate`、各値オブジェクトの `initial` と `empty`、`RecipientList` の `check` と変更の関数）と、リポジトリのアダプターが保存値を戻すデコードの二つで、ほかの経路の値を型が受け付けない。保存する値は、どれもドメインの関数が作った値なので、デコードは保存値をそのまま戻し、制約と `MailSettingRule` を確かめ直さない。保存済みの送信接続設定が読む時点の `MailSettingRule` に合うかは、`MailConnection.isUsable` で確かめる（「使えない接続設定」）。利用者の入力の制約は `validate` が確かめ、違反を項目ごとの理由で返す。理由のコードは「エラーコード」が定める。等価性は、断りが無い限り、すべてのフィールドの値の一致で決める。
 
 ### NotificationRecipient
 
@@ -887,7 +904,7 @@ const RecipientList: {
 - 規則: メールアドレスは互いに異なる。件数は、有効と無効を合わせて `max` 件以下。並びは追加した順
 - `max` の値は、[../scenario/app-integration.md](../scenario/app-integration.md) の APP-12 の「一つのフォームの通知先の件数」。`max` は、一つの回の送信に掛かる時間の上限を決める。`SubmissionNotification.stallAfterMs` は、この値から導く（「止まった通知」）
 - `check` は、規則の違反をすべて返す。重複は、二件目以降の位置（`index`）ごとに `DuplicateRecipient`。`max` を超える列は `RecipientLimitReached`
-- `add` は、有効な通知先を末尾に加える。同じメールアドレスがあれば `BusinessRuleError`（`DuplicateRecipient`）、既に `max` 件あれば `BusinessRuleError`（`RecipientLimitReached`）
+- `add` は、有効な通知先を末尾に加える。同じメールアドレスがあれば `BusinessRuleError`（`DuplicateRecipient`）、既に `max` 件あれば `BusinessRuleError`（`RecipientLimitReached`）で、上限（`RecipientList.max`）を添える
 - `changeAddress` は、`from` の通知先のメールアドレスを `to` にする。有効・無効と位置は保つ。次の順に確かめる。`from` が無ければ `NotFoundError`（対象の種類 `recipient`、キーは `from`。`to` と等しくても同じ）。`from` と `to` が等しければ `unchanged`（`DuplicateRecipient` にしない）。`to` が既にあれば `DuplicateRecipient`
 - `setEnabled` は、通知先の有効・無効を変える。同じ値なら `unchanged`。通知先が無ければ `NotFoundError`（対象の種類 `recipient`、キーは `address`）
 - `remove` は、通知先を取り除く。通知先が無ければ `NotFoundError`（対象の種類 `recipient`、キーは `address`）
@@ -1187,7 +1204,13 @@ const FormSweep: {
 ### DeliveryFailureReason
 
 ```ts
-type DeliveryFailureReason = "connection" | "authentication" | "recipientRejected" | "rejected" | "unconfirmed";
+type DeliveryFailureReason =
+  | "connection"
+  | "authentication"
+  | "recipientRejected"
+  | "rejected"
+  | "unconfirmed"
+  | "connectionUnusable";
 ```
 
 | 値 | 意味 |
@@ -1197,6 +1220,7 @@ type DeliveryFailureReason = "connection" | "authentication" | "recipientRejecte
 | `recipientRejected` | メール送信基盤が宛先を拒否した |
 | `rejected` | メール送信基盤が、ほかの理由でメールを受理しなかった |
 | `unconfirmed` | 送信を試みたが、受理を確認できない。届いている場合がある |
+| `connectionUnusable` | 送信接続設定が使えない接続設定なので、送らなかった。メールは渡っていない。`MailSender.send` は返さず、「通知の送信」が記録する |
 
 文章を持たない。メール送信基盤の応答の文面と、メールの内容を持つ場所が無い。
 
@@ -1334,7 +1358,7 @@ const RetentionInput: {
 const FormSettingsInput: {
   validate(
     input: FormSettingsInput,
-    facts: Readonly<{ mailConnectionRegistered: boolean }>,
+    facts: Readonly<{ mailConnectionUsable: boolean }>,
   ): InputValidation<ValidFormSettings, FormInputReason | FormSettingsReason>;
 };
 ```
@@ -1345,12 +1369,12 @@ const FormSettingsInput: {
 - `MailConnectionInput.validate` は、上の制約の違反が無い入力について、接続先、接続条件（送信者のアドレスを含む）、認証情報の `identity` の有無を `rule.check` に渡し、送信の方式で使えるかを確かめる。`identity` の有無は、`credentials` を入力した場合はその `identity`、入力しなかった更新では `current` の認証情報の `identity` で決める。返った問題は、それぞれ `MailSettingRejected` の問題にし、`path` は、`target` が `destination` なら `destination`、`condition` なら `conditions.名前`、`identity` なら `credentials.identity`。問題が無ければ `MailSetting` を作る。`rule` は `MailSender.settingRule()` の結果（「MailSender」）
 - `NotificationTemplateInput.validate` は、`TemplateText.parseSubject` と `TemplateText.parseBody` の規則（`TemplateSyntax`）、`senderName` の制約（`InvalidSenderName`）、`replyTo` が `FieldKey` の形式であること（`InvalidFieldKey`）を確かめる。フォームの項目への参照の検証は含まない。参照は、`FormSettings.changeNotification` が現行のフォームの定義で確かめる
 - `RecipientAddressInput.validate` は `EmailAddress` の生成規則（`InvalidEmailAddress`）を、`RetentionInput.validate` は保持方針の範囲（`InvalidRetentionPolicy`）を確かめる。通知先の追加・修正と、保持方針の変更が使う
-- `FormSettingsInput.validate` は、通知先ごとの `RecipientAddressInput.validate` の規則、通知先の列の規則（`RecipientList.check`。`DuplicateRecipient` の `path` は `recipients.位置`、`RecipientLimitReached` の `path` は `recipients`）、`NotificationTemplateInput.validate` の規則、`RetentionInput.validate` の規則（`retentionDays` の `null` は宣言なし）を確かめる。`reception` が `open` の入力は、`FormSettings.missingForReception` が返す足りないものごとに、`ReceptionNotReady` の問題を返す。`path` は、`enabledRecipient` では `recipients`、`mailConnection` では `reception`。初期構成では、同じワークスペースの `mailConnection` の宣言の有無を `mailConnectionRegistered` に渡す。設定の全体を入力するのは初期構成の宣言だけで、この `validate` を呼ぶのは「初期構成の宣言」の検証だけ
+- `FormSettingsInput.validate` は、通知先ごとの `RecipientAddressInput.validate` の規則、通知先の列の規則（`RecipientList.check`。`DuplicateRecipient` の `path` は `recipients.位置`、`RecipientLimitReached` の `path` は `recipients`）、`NotificationTemplateInput.validate` の規則、`RetentionInput.validate` の規則（`retentionDays` の `null` は宣言なし）を確かめる。`reception` が `open` の入力は、`FormSettings.missingForReception` が返す足りないものごとに、`ReceptionNotReady` の問題を返す。`path` は、`enabledRecipient` では `recipients`、`mailConnection` では `reception`。初期構成では、同じワークスペースの `mailConnection` の宣言の有無を `mailConnectionUsable` に渡す。設定の全体を入力するのは初期構成の宣言だけで、この `validate` を呼ぶのは「初期構成の宣言」の検証だけ
 - `ValidFormSettings` を作るのは、`FormSettingsInput.validate` だけ。`PendingFormSettings.declare` は、この値だけを受け取る。初期構成の通知定義は、フォームの作成の前なので、項目への参照を検証しない。紐付けの後の不整合は `FormSettings.referenceIssues` が示す
 
 ### エラーコード
 
-Form ドメインの拒否の理由のコードは、次ですべて。共通の理由のコード（`STALE_VERSION`、`ALREADY_EXISTS`、`SCHEMA_CHANGED`、`WORKSPACE_NOT_ACTIVE`、`PERMISSION_MISSING`、`ACTOR_NOT_ALLOWED`、`InvalidPagination`、`InvalidTargetCount`、`INVALID_QUERY`、`SECRET_UNAVAILABLE`）は [common.md](common.md) が定める。フォームの送信の受付失敗のうち、ドメインの判定（`formNotFound`、`closed`、`invalid`）は、エラーではなく `JudgedRejection` が表す。
+Form ドメインの拒否の理由のコードは、次ですべて。共通の理由のコード（`STALE_VERSION`、`ALREADY_EXISTS`、`RESTORE_IN_PROGRESS`、`SCHEMA_CHANGED`、`WORKSPACE_NOT_ACTIVE`、`PERMISSION_MISSING`、`ACTOR_NOT_ALLOWED`、`MFA_SETUP_REQUIRED`、`InvalidPagination`、`InvalidTargetCount`、`INVALID_QUERY`、`SECRET_UNAVAILABLE`）は [common.md](common.md) が定める。フォームの送信の受付失敗のうち、ドメインの判定（`formNotFound`、`closed`、`invalid`）は、エラーではなく `JudgedRejection` が表す。
 
 ```ts
 type FormErrorCode =
@@ -1395,7 +1419,7 @@ type FormDeclarationReason = "FormKeyDuplicated";
 | --- | --- | --- |
 | `DuplicateRecipient` | `BusinessRuleError` | 同じメールアドレスの通知先が既にある |
 | `LastEnabledRecipient` | `BusinessRuleError` | 通知先の変更の後、受付中のフォームの通知先に `missingForReception` が `enabledRecipient` を返す |
-| `RecipientLimitReached` | `BusinessRuleError` | 通知先が `RecipientList.max` 件を超える |
+| `RecipientLimitReached` | `BusinessRuleError` | 通知先が `RecipientList.max` 件を超える。上限（`RecipientList.max`）を添える |
 | `ReceptionNotReady` | `BusinessRuleError` | 受付を有効にする条件がそろわない。足りないもの（`ReceptionRequirement`）の一覧を添える |
 | `NotificationReferenceBroken` | `BusinessRuleError` | 通知定義が、不整合のある参照を持つ。`ReferenceIssue` の一覧を添える |
 | `FormRemoved` | `BusinessRuleError` | 削除済みフォームに、受付状態・通知定義・保持方針の操作を求めた |
@@ -1914,6 +1938,7 @@ type MailSettingIssue = Readonly<{
 - 並行性: 状態を持たない。一回の呼び出しは、渡した `connection` だけを使い、送信の途中で設定を読み直さない
 - 可視性: UnitOfWork に属さない
 - エラーケース: 空の `recipients` は `SystemError`（理由 `INVALID_QUERY`）
+- 渡す `connection` が `settingRule` の規則に合う（`MailConnection.isUsable` が真）ことは、呼び出し側が保つ条件。規則に合わない `connection` を渡した結果を、契約は約束しない。呼び出し側は、保存済みの送信接続設定を、「使えない接続設定」に従って確かめてから渡す
 - 件名、本文、返信先、認証情報の値をログとエラー情報に出さないことは、アダプターごとの検証の対象で、ポート適合テストの対象にしない
 - ポート適合テストは、応答と状態を指定できる試験用の相手に対して実行し、送信の方式に依らないケースで確かめる（[common.md](common.md)）
 
@@ -1963,7 +1988,7 @@ const FormDeclaration: {
 | `MailConnectionInput.validate(input, { kind: "register" }, rule)` | `mailConnection.path` に、返った `FormInputIssue.path` を続ける | 返った `FormInputIssue.reason` |
 | フォームのキーが、Schema の `FormKey` の形式に合う | フォームの `path` に `.form` を続ける | 投げた `ValidationError` の理由 |
 | フォームのキーが、同じワークスペースの宣言の中で重ならない | 重なる二件目以降の `path` に `.form` を続ける | `FormKeyDuplicated` |
-| `FormSettingsInput.validate(settings, { mailConnectionRegistered })`。`mailConnectionRegistered` は、同じワークスペースの `mailConnection` が `null` でないこと | フォームの `path` に `.settings.` と、返った `FormInputIssue.path` を続ける | 返った `FormInputIssue.reason` |
+| `FormSettingsInput.validate(settings, { mailConnectionUsable })`。`mailConnectionUsable` は、同じワークスペースの `mailConnection` が `null` でないこと。宣言した送信接続設定は、同じ `rule` で検証するので、検証を通れば使えない接続設定にならない | フォームの `path` に `.settings.` と、返った `FormInputIssue.path` を続ける | 返った `FormInputIssue.reason` |
 
 - `FormKeyDuplicated` は、この検証だけが返す理由。エラーとして投げない
 - フォームのキーが指す対象の存在と、通知定義が参照する項目の存在は確かめない。読み込みの時点で、ワークスペースのスキーマは空である
@@ -2118,10 +2143,10 @@ const FormClosure: {
 - 通知の送信失敗を対処済みとして記録する（一件以上を一度に）
 - 手動再試行の宛先を確認する
 - 通知を手動で再試行する
-- 保持期限を過ぎた回答を自動整理する（定期ジョブ「回答の自動整理」）
+- 保持期間を過ぎた回答を自動整理する（定期ジョブ「回答の自動整理」）
 - 回答が残らない削除済みフォームの運用設定を削除する（定期ジョブ「回答の自動整理」）
 - 止まった通知を検出する（定期ジョブ「止まった通知の検出」）
 
-スキーマの反映の準備と確定は、Schema のユースケース（[../usecases/schema.md](../usecases/schema.md)）が行う。初期構成の読み込みによる `MailConnection` と `PendingFormSettings` の作成、復旧後の利用の再開での、保持期限を過ぎた回答の削除と送信済みか判断できない通知の `abandon`、ワークスペースの利用終了の消去、状態確認は、Installation のユースケースが、この文書の振る舞い・手順・項目を使って行う。
+スキーマの反映の準備と確定は、Schema のユースケース（[../usecases/schema.md](../usecases/schema.md)）が行う。初期構成の読み込みによる `MailConnection` と `PendingFormSettings` の作成、復旧後の利用の再開での、保持期間を過ぎた回答の削除と送信済みか判断できない通知の `abandon`、ワークスペースの利用終了の消去、状態確認は、Installation のユースケースが、この文書の振る舞い・手順・項目を使って行う。
 
 詳細は `spec/usecases/` が定める。
